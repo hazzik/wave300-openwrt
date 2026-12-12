@@ -34,6 +34,11 @@ config PLATFORM_UGW54_VRX288
 	help
 	  Lantiq VRX288 UGW-5.4 platform.
 
+config PLATFORM_OPENWRT
+	bool "OpenWrt"
+	help
+	  OpenWrt with a WAVE300 card on PCI or PCIe.
+
 config PLATFORM_UGW54_VRX388
 	bool "UGW5.4 for VRX388"
 	help
@@ -206,6 +211,7 @@ config LINDRV_HW_PCIG3
 	default y if PLATFORM_UGW53_GRX288_NAND
 	default y if PLATFORM_UGW53_VRX288
 	default y if PLATFORM_UGW54_VRX288
+	default y if PLATFORM_OPENWRT
 	default y if PLATFORM_LQ_UGW52_VB300
 	default y if PLATFORM_UGW53_ARX168
 	default n
@@ -222,6 +228,7 @@ config LINDRV_HW_PCIE
 	default y if PLATFORM_UGW54_GRX388
 	default y if PLATFORM_UGW54_VRX388
 	default y if PLATFORM_UGW54_VRX288
+	default y if PLATFORM_OPENWRT
 	default y if PLATFORM_UGW53_GRX288_NAND
 	default y if PLATFORM_UGW53_ARX388
 	default y if PLATFORM_UGW53_VRX288
@@ -568,6 +575,7 @@ config USE_GENL_DEF
 	default y if PLATFORM_UGW54_GRX388
 	default y if PLATFORM_UGW54_VRX388
 	default y if PLATFORM_UGW54_VRX288
+	default y if PLATFORM_OPENWRT
 	default y if PLATFORM_LQ_UGW52_VB300
 	default y if PLATFORM_LQ_UGW_AR10_WAVE400
 	default y if PLATFORM_UGW61_ARX388
@@ -633,6 +641,7 @@ config ENVIRONMENT_NAME
 	default "ugw5.4-grx388" if PLATFORM_UGW54_GRX388
 	default "ugw5.4-vrx388" if PLATFORM_UGW54_VRX388
 	default "ugw5.4-vrx288" if PLATFORM_UGW54_VRX288
+	default "openwrt" if PLATFORM_OPENWRT
 	default "ugw5.3-grx288-nand" if PLATFORM_UGW53_GRX288_NAND
 	default "ugw5.3-arx388" if PLATFORM_UGW53_ARX388
 	default "ugw5.3-vrx288" if PLATFORM_UGW53_VRX288
@@ -672,6 +681,7 @@ config HOST_TYPE
 	default "mips-linux" if PLATFORM_UGW54_GRX388
 	default "mips-linux" if PLATFORM_UGW54_VRX388
 	default "mips-linux" if PLATFORM_UGW54_VRX288
+	default "mips-linux" if PLATFORM_OPENWRT
 	default "powerpc-linux" if PLATFORM_AMCC405EX
 	default "powerpc-greenwave-linux-gnu" if PLATFORM_AMCC405_DECA
 	default "mips-linux" if PLATFORM_VB300
