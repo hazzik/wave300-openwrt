@@ -6034,12 +6034,14 @@ _mtlk_core_set_enc_ext_cfg(mtlk_handle_t hcore, const void* data, uint32 data_si
     res = _mtlk_core_set_wep(core, encext_cfg->wep_enabled);
     if (MTLK_ERR_OK != res) goto finish;
 
-    /* Extract UNI key */
-    /* The key has been copied into au8Tk1 array with UMI_RSN_TK1_LEN size.
-     * But key can have UMI_RSN_TK1_LEN+UMI_RSN_TK2_LEN size - so
-     * actually second part of key is copied into au8Tk2 array */
-    MTLK_CFG_CHECK_ITEM_AND_CALL_VOID(encext_cfg, key, memcpy,
-              (umi_key->au8Tk1, encext_cfg->key, key_len));
+    /* Extract UNI key. A TKIP key is longer than au8Tk1: its second part
+       (the MIC keys) goes into au8Tk2, which follows au8Tk1. */
+    if (1 == encext_cfg->key_filled) {
+      uint32 tk1_len = min_t(uint32, key_len, UMI_RSN_TK1_LEN);
+
+      memcpy(umi_key->au8Tk1, encext_cfg->key, tk1_len);
+      memcpy(umi_key->au8Tk2, encext_cfg->key + tk1_len, key_len - tk1_len);
+    }
 
 
     if (mtlk_osal_eth_is_broadcast(umi_key->sStationID.au8Addr))
