@@ -26,5 +26,5 @@ docker build --platform linux/amd64 -t "$IMAGE" \
   docker
 mkdir -p dl
 docker run --rm --platform linux/amd64 -v "$PWD:/repo" -v "$PWD/dl:/sdk/dl" \
-  -v "$PWD/package/wave300:/sdk/package/wave300" \
+  -v "$PWD/package:/sdk/package/wave300" \
   -e WAVE300_ROOT=/repo "$IMAGE"

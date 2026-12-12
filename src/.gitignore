@@ -27,7 +27,7 @@ app_toolchain_info
 *.o
 *.d
 
-# radio library, unpacked by scripts/extract-vendor-files.sh
+# radio library, copied in from package/wave300-rflib
 /wireless/driver/rflib/
 
 # files of the OpenWrt package build in place (USE_SOURCE_DIR)
