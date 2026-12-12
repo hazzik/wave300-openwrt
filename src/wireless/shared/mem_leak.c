@@ -25,7 +25,7 @@ struct mem_obj
 {
   MTLK_DECLARE_OBJPOOL_CTX(objpool_ctx);
   uint32 size;
-  char   buffer[1];
+  char   buffer[];
 };
 
 #define MEM_OBJ_HDR_SIZE ((uint32)MTLK_OFFSET_OF(struct mem_obj, buffer))
