@@ -158,8 +158,8 @@ if logger_preprocessing_enabled && \
   # Build dependencies list
   MKDEP_CMD=`echo $* |                                                                           \
              sed -e's|-M[TF][[:space:]][[:space:]]*[^[:space:]][^[:space:]]*||g'                 \
-                 -e's|\(-Wp,\)*-M[DP][[:space:]][[:space:]]*||g'                                 \
-                 -e's|\(-Wp,\)*-M[DP]\,[^[:space:]]*||g'                                         \
+                 -e's|\(-Wp,\)*-MM*[DP][[:space:]][[:space:]]*||g'                                 \
+                 -e's|\(-Wp,\)*-MM*[DP]\,[^[:space:]]*||g'                                         \
                  -e"s|-o[[:space:]][[:space:]]*[^[:space:]][^[:space:]]*| -D__MTLK_DEPENDENCY_GENERATION_PATH -MM -MT $FILE_NAME|g"`
 
   # Create logmacros.[ch] and loggroups.h because source code depends on them
