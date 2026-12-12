@@ -677,6 +677,16 @@ mtlk_rcvry_get_cfg (mtlk_handle_t rcvry_handle, rcvry_cfg_t *rcvry_cfg)
 static void
 _rcvry_determine_type (_rcvry_t *rcvry, mtlk_vap_handle_t vap_handle)
 {
+  /* Recovery isolates and restores objects of the core that
+    _mtlk_core_start() creates. Until start is completed, some of these objects
+     may not exist yet, so skip recovery and let the start fail. */
+  if (!mtlk_core_is_start_done(mtlk_vap_get_core(vap_handle))) {
+    WLOG_D("CID-%04x: Firmware hang during the driver start, skipping recovery",
+           mtlk_vap_get_oid(vap_handle));
+    rcvry->current_rcvry_type = RCVRY_TYPE_NONE;
+    return;
+  }
+
   /* Recovery is supported for AP mode only,
      (DUT and STA modes are not supported) */
   if (!mtlk_vap_is_ap(vap_handle)) {

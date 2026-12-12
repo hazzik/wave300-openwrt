@@ -3362,6 +3362,8 @@ _mtlk_core_stop (mtlk_vap_handle_t vap_handle)
 
   ILOG0_D("CID-%04x: stop", mtlk_vap_get_oid(vap_handle));
 
+  nic->start_done = FALSE;
+
   /*send RMMOD event to application*/
   if ((hw_state != MTLK_HW_STATE_EXCEPTION) &&
       (hw_state != MTLK_HW_STATE_APPFATAL) &&
@@ -3511,6 +3513,8 @@ _mtlk_core_start (mtlk_vap_handle_t vap_handle)
     MTLK_START_STEP_IF(mtlk_vap_is_ap(vap_handle),
                        core, SET_VAP_MIBS, MTLK_OBJ_PTR(nic),
                        mtlk_set_vap_mibs, (nic))
+
+    nic->start_done = TRUE;
 
   MTLK_START_FINALLY(core, MTLK_OBJ_PTR(nic))
   MTLK_START_RETURN(core, MTLK_OBJ_PTR(nic), _mtlk_core_stop, (vap_handle))
@@ -7993,4 +7997,10 @@ BOOL __MTLK_IFUNC
 mtlk_core_is_halted (mtlk_core_t *core)
 {
   return (mtlk_core_get_net_state(core) & NET_STATE_HALTED);
+}
+
+BOOL __MTLK_IFUNC
+mtlk_core_is_start_done (mtlk_core_t *core)
+{
+  return core->start_done;
 }

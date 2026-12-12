@@ -535,6 +535,7 @@ struct nic {
   BOOL  is_stopping;
   BOOL  is_iface_stopping;
   BOOL  is_stopped;
+  BOOL  start_done;
   BOOL  aocs_started;
 
   // 802.11i (security) stuff
@@ -721,6 +722,7 @@ int __MTLK_IFUNC mtlk_core_on_channel_switch_done(mtlk_vap_handle_t vap_handle,
 
 BOOL __MTLK_IFUNC mtlk_core_is_connected(mtlk_core_t *core);
 BOOL __MTLK_IFUNC mtlk_core_is_halted(mtlk_core_t *core);
+BOOL __MTLK_IFUNC mtlk_core_is_start_done(mtlk_core_t *core);
 
 uint32 __MTLK_IFUNC mtlk_core_get_max_stas_supported_by_fw(mtlk_core_t *nic);
 
