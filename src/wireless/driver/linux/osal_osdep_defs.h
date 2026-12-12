@@ -58,10 +58,24 @@
 
 MTLK_DECLARE_OBJPOOL(g_objpool);
 
-static __INLINE void* 
+/* Buffers that the card writes to must not go through the leak tracker:
+   its header shares a cache line with the buffer, and on this
+   non-coherent MIPS the DMA mapping invalidates that line without writing
+   it back, so the header is lost. kmalloc() aligns to ARCH_DMA_MINALIGN.
+
+   Use mtlk_osal_mem_dma_free to free these buffers. */
+static __INLINE void*
 mtlk_osal_mem_dma_alloc (uint32 size, uint32 tag)
 {
-  return kmalloc_tag(size, GFP_ATOMIC | __GFP_DMA, tag);
+  MTLK_UNREFERENCED_PARAM(tag);
+  return kmalloc(size, GFP_ATOMIC | __GFP_DMA);
+}
+
+static __INLINE void
+mtlk_osal_mem_dma_free (void* buffer)
+{
+  MTLK_ASSERT(NULL != buffer);
+  kfree(buffer);
 }
 
 static __INLINE void* 

@@ -3272,7 +3272,7 @@ _mtlk_mmb_cleanup_calibration_cache(mtlk_hw_t *hw)
                        hw->calibr.dma_addr,
                        hw->calibr.ext_data.u32BufferRequestedSize,
                        MTLK_DATA_FROM_DEVICE);
-  mtlk_osal_mem_free(hw->calibr.buffer);
+  mtlk_osal_mem_dma_free(hw->calibr.buffer);
   memset(&hw->calibr, 0, sizeof(hw->calibr));
 }
 
@@ -3367,7 +3367,7 @@ _mtlk_mmb_cleanup_fw_logger(mtlk_hw_t *hw)
 
     mtlk_unmap_phys_addr(hw->vap_manager, log_ind->dma_addr,
                          log_ind->bufsize, MTLK_DATA_FROM_DEVICE);
-    mtlk_osal_mem_free(log_ind->virt_addr);
+    mtlk_osal_mem_dma_free(log_ind->virt_addr);
     log_ind->virt_addr = NULL;
   }
 
