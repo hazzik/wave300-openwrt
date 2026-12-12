@@ -1,0 +1,22 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        subtarget: [xrx200, xrx200_legacy]
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./build.sh ${{ matrix.subtarget }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wave300-${{ matrix.subtarget }}
+          path: bin/${{ matrix.subtarget }}/*.apk
+          if-no-files-found: error
