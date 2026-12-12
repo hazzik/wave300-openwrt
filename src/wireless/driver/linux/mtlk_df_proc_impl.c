@@ -457,8 +457,9 @@ _mtlk_df_proc_seq_entry_start_ops(struct seq_file *s, loff_t *pos)
   if ( *pos == 0 )
     return &counter;
   else {
-    /* no => it's the end of the sequence, return NULL to stop reading */
-    *pos = 0;
+    /* no => it's the end of the sequence, return NULL to stop reading.
+       Keep *pos at the end, otherwise the next read() will start to read
+       the file over. */
     return NULL;
   }
 }
