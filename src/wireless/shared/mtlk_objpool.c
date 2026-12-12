@@ -263,6 +263,22 @@ mtlk_objpool_add_object_ex(mtlk_objpool_t* objpool,
   }
 }
 
+/* Removing an object that the pool does not hold means a double free or a
+   free of an object that was never registered.
+   Report the caller and skip the removal. */
+static void _mtlk_objpool_bad_remove(const char *what,
+                                     mtlk_objtypes_t object_type,
+                                     mtlk_objpool_context_t ctx)
+{
+#ifdef __KERNEL__
+  WARN(1, "mtlk objpool: remove of %s object, type 0x%x, context 0x%llx\n",
+       what, (unsigned)object_type, (unsigned long long)ctx);
+#else
+  mtlk_osal_emergency_print("objpool: remove of %s object, type 0x%x",
+                            what, (unsigned)object_type);
+#endif
+}
+
 void __MTLK_IFUNC mtlk_objpool_remove_object_ex(mtlk_objpool_t* objpool,
                                                 mtlk_objpool_context_t* objpool_ctx_ptr,
                                                 mtlk_objtypes_t object_type,
@@ -273,7 +289,10 @@ void __MTLK_IFUNC mtlk_objpool_remove_object_ex(mtlk_objpool_t* objpool,
   _mtlk_obj_factory_t  *objfact;
   MTLK_ASSERT(NULL != objpool);
   MTLK_ASSERT(NULL != objpool_ctx_ptr);
-  MTLK_ASSERT(0 != *objpool_ctx_ptr);
+  if (0 == *objpool_ctx_ptr) {
+    _mtlk_objpool_bad_remove("an unregistered", object_type, 0);
+    return;
+  }
 
   obj_hash_key = _MTLK_MAKE_OBJPOOL_HASH_KEY(object_type, *objpool_ctx_ptr);
 
@@ -283,7 +302,11 @@ void __MTLK_IFUNC mtlk_objpool_remove_object_ex(mtlk_objpool_t* objpool,
   mtlk_osal_lock_acquire(&objpool->hash_lock);
 
   entry = mtlk_hash_find_objpool(&objpool->objects_hash, &obj_hash_key);
-  MTLK_ASSERT(NULL != entry);
+  if (!entry) {
+    mtlk_osal_lock_release(&objpool->hash_lock);
+    _mtlk_objpool_bad_remove("an unknown", object_type, *objpool_ctx_ptr);
+    return;
+  }
   objfact = MTLK_CONTAINER_OF(entry, _mtlk_obj_factory_t, hentry);
   objfact->objects_number--;
   MTLK_ASSERT(objfact->objects_number >= 0);
