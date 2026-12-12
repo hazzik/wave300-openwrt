@@ -91,8 +91,13 @@ mtlk_df_nbuf_get_virt_addr (mtlk_nbuf_t *nbuf)
 
 typedef enum
 {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5,18,0)
+  MTLK_DATA_FROM_DEVICE = DMA_FROM_DEVICE,
+  MTLK_DATA_TO_DEVICE = DMA_TO_DEVICE
+#else
   MTLK_DATA_FROM_DEVICE = PCI_DMA_FROMDEVICE,
   MTLK_DATA_TO_DEVICE = PCI_DMA_TODEVICE
+#endif
 } mtlk_data_direction_e;
 
 static __INLINE uint32

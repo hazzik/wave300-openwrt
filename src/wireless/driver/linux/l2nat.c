@@ -19,7 +19,27 @@
 
 #include <linux/if_arp.h>
 #include <linux/udp.h>
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5,15,0)
+/* Linux 5.15 removed IPX; the IPX header as include/net/ipx.h had it */
+#define IPX_NODE_LEN 6
+
+struct ipx_address {
+  __be32 net;
+  __u8   node[IPX_NODE_LEN];
+  __be16 sock;
+};
+
+struct ipxhdr {
+  __be16             ipx_checksum __packed;
+  __be16             ipx_pktsize __packed;
+  __u8               ipx_tctrl;
+  __u8               ipx_type;
+  struct ipx_address ipx_dest __packed;
+  struct ipx_address ipx_source __packed;
+};
+#else
 #include <net/ipx.h>
+#endif
 #include <asm/checksum.h>
 
 #include "mtlk_df.h"
@@ -400,9 +420,15 @@ update_entry:
 }
 
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4,15,0)
+static void entry_aging_timer_function(struct timer_list *t)
+{
+  struct l2nat_hash_entry *ent = from_timer(ent, t, timer);
+#else
 static void entry_aging_timer_function(unsigned long data)
 {
   struct l2nat_hash_entry *ent = (struct l2nat_hash_entry *)data;
+#endif
   unsigned long delta, next_time_offset, send_arp_timeout, get_info_timeout;
   struct nic *nic = ent->nic;
   mtlk_l2nat_t *l2nat = &nic->l2nat;
@@ -576,10 +602,15 @@ int mtlk_l2nat_init (mtlk_l2nat_t *mtlk_l2nat, struct nic *nic)
       ent = &mtlk_l2nat->l2nat_hash_entries[i];
       list_add_tail(&ent->list, &mtlk_l2nat->l2nat_free_entries);
       ent->nic = nic;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4,15,0)
+      MTLK_INIT_STEP_VOID_LOOP(l2nat, TIMER_INIT, MTLK_OBJ_PTR(mtlk_l2nat),
+                               timer_setup, (&ent->timer, entry_aging_timer_function, 0));
+#else
       MTLK_INIT_STEP_VOID_LOOP(l2nat, TIMER_INIT, MTLK_OBJ_PTR(mtlk_l2nat),
                                init_timer, (&ent->timer));
       ent->timer.function = entry_aging_timer_function;
       ent->timer.data = (unsigned long)ent;
+#endif
     }
 
     MTLK_INIT_STEP_IF(!mtlk_vap_is_ap(nic->vap_handle), l2nat, REG_ABILITIES, MTLK_OBJ_PTR(mtlk_l2nat),

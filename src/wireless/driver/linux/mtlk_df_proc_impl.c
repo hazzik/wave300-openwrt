@@ -57,6 +57,8 @@ static inline struct proc_dir_entry *PDE(const struct inode *inode)
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(3,10,0)
 #define PDE_DATA(inode) (PDE((inode))->data)
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(5,17,0)
+#define PDE_DATA(inode) pde_data(inode)
 #endif
 
 /********************************************************************
@@ -303,12 +305,20 @@ _mtlk_df_proc_write(struct file *file,
   return retval;
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5,6,0)
+static const struct proc_ops _mtlk_df_proc_entry_fops = {
+  .proc_open  = _mtlk_df_proc_open,
+  .proc_read  = _mtlk_df_proc_read,
+  .proc_write = _mtlk_df_proc_write
+};
+#else
 struct file_operations _mtlk_df_proc_entry_fops = {
   .owner   = THIS_MODULE,
   .open    = _mtlk_df_proc_open,
   .read    = _mtlk_df_proc_read,
   .write   = _mtlk_df_proc_write
 };
+#endif
 
 /***
  * Proc_Fs files API implementation
@@ -510,6 +520,14 @@ _mtlk_df_proc_seq_entry_release_ops(struct inode *inode, struct file *file)
  * method releases per-file semaphore and calls
  * seq_release.
  */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5,6,0)
+static const struct proc_ops _mtlk_df_proc_seq_entry_fops = {
+  .proc_open    = _mtlk_df_proc_seq_entry_open_ops,
+  .proc_read    = seq_read,
+  .proc_lseek   = seq_lseek,
+  .proc_release = _mtlk_df_proc_seq_entry_release_ops
+};
+#else
 struct file_operations _mtlk_df_proc_seq_entry_fops = {
   .owner   = THIS_MODULE,
   .open    = _mtlk_df_proc_seq_entry_open_ops,
@@ -517,6 +535,7 @@ struct file_operations _mtlk_df_proc_seq_entry_fops = {
   .llseek  = seq_lseek,
   .release = _mtlk_df_proc_seq_entry_release_ops
 };
+#endif
 
 
 int __MTLK_IFUNC

@@ -388,7 +388,11 @@ static __INLINE int
 mtlk_osal_compare_eth_addresses (const uint8* addr1, 
                                  const uint8* addr2)
 {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,5,0)
+  return !ether_addr_equal(addr1, addr2);
+#else
   return compare_ether_addr(addr1, addr2);
+#endif
 }
 
 static __INLINE int

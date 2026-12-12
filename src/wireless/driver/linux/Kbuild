@@ -6,6 +6,11 @@ EXTRA_CFLAGS+=-DMTLK_FW_MBSS_API_VERSION=$(_FW_MBSS_API_VERSION) -g
 
 obj-m := mtlk.o
 
+# Linux 5.5 and above read no Module.symvers from the module's folder
+ifeq ($(shell test $(VERSION) -gt 5 -o \( $(VERSION) -eq 5 -a $(PATCHLEVEL) -ge 5 \) && echo y),y)
+KBUILD_EXTRA_SYMBOLS += $(abs_root_driver_builddir)/Module.symvers
+endif
+
 mtlk-objs := core.o core_ab.o core_pdb.o\
    mcast.o utils.o osal_defs.o l2nat.o compat.o \
    wpa.o mtlk_serializer_osdep.o mtlk_fast_mem.o \

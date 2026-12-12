@@ -332,7 +332,9 @@ _mtlk_cdev_ioctl (struct inode *inode,
 static struct file_operations _mtlk_cdev_fops =
 {
   .owner          = THIS_MODULE,
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6,12,0)
   .llseek         = no_llseek,
+#endif
   .open           = _mtlk_cdev_open,
   .release        = _mtlk_cdev_release,
 

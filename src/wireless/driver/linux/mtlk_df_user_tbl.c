@@ -809,11 +809,13 @@ static const iw_handler mtlk_linux_private_handler[] = {
  ********************************************************************/
 const struct iw_handler_def mtlk_linux_handler_def = {
   .num_standard = ARRAY_SIZE(mtlk_linux_handler),
+  .standard = (iw_handler *) mtlk_linux_handler,
+#ifdef CONFIG_WEXT_PRIV
   .num_private = ARRAY_SIZE(mtlk_linux_private_handler),
   .num_private_args = ARRAY_SIZE(mtlk_linux_privtab),
-  .standard = (iw_handler *) mtlk_linux_handler,
   .private = (iw_handler *) mtlk_linux_private_handler,
   .private_args = (struct iw_priv_args *) mtlk_linux_privtab,
+#endif
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(2,6,0)
   .get_wireless_stats = mtlk_df_ui_linux_ioctl_get_iw_stats,
 #endif

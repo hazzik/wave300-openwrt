@@ -13,10 +13,17 @@
 #define LOG_LOCAL_GID   GID_OSAL
 #define LOG_LOCAL_FID   3
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4,15,0)
+static void
+__mtlk_osal_timer_clb (struct timer_list *t)
+{
+  mtlk_osal_timer_t *timer = from_timer(timer, t, os_timer);
+#else
 static void
 __mtlk_osal_timer_clb (unsigned long data)
 {
   mtlk_osal_timer_t *timer = (mtlk_osal_timer_t *)data;
+#endif
   uint32             msec  = 0;
 
   if (__LIKELY(!timer->stop)) {
@@ -60,12 +67,18 @@ _mtlk_osal_timer_init (mtlk_osal_timer_t *timer,
   ASSERT(clb != NULL);
 
   memset(timer, 0, sizeof(*timer));
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4,15,0)
+  timer_setup(&timer->os_timer, __mtlk_osal_timer_clb, 0);
+#else
   init_timer(&timer->os_timer);
+#endif
   mtlk_rmlock_init(&timer->rmlock);
   mtlk_rmlock_acquire(&timer->rmlock); /* Acquire RM Lock initially */
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4,15,0)
   timer->os_timer.data     = (unsigned long)timer;
   timer->os_timer.function = __mtlk_osal_timer_clb;
+#endif
   timer->clb               = clb;
   timer->clb_usr_data      = clb_usr_data;
   timer->stop              = TRUE;

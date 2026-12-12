@@ -516,7 +516,13 @@ struct  iw_michaelmicfailure
 #endif /* WIRELESS_EXT < 19 */
 
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(2,6,27) && !defined(FEDORA_IWE_STREAM_ADD)
+#ifndef CONFIG_WIRELESS_EXT
+/* The kernel builds the wireless extension functions only with CONFIG_WIRELESS_EXT */
+#define mtlk_iwe_stream_add_point(req, str, ends, piwe, extra) (str)
+#define mtlk_iwe_stream_add_event(req, str, ends, piwe, extra) (str)
+#define mtlk_iwe_stream_add_value(req, str, ends, piwe, extra) (str)
+#define mtlk_wireless_send_event(dev, cmd, wrqu, extra) do { } while (0)
+#elif LINUX_VERSION_CODE < KERNEL_VERSION(2,6,27) && !defined(FEDORA_IWE_STREAM_ADD)
 #define mtlk_iwe_stream_add_point(req, str, ends, piwe, extra) \
          iwe_stream_add_point((str), (ends), (piwe), (extra))
 #define mtlk_iwe_stream_add_event(req, str, ends, piwe, extra) \
@@ -527,6 +533,10 @@ struct  iw_michaelmicfailure
 #define mtlk_iwe_stream_add_point  iwe_stream_add_point
 #define mtlk_iwe_stream_add_event  iwe_stream_add_event
 #define mtlk_iwe_stream_add_value  iwe_stream_add_value
+#endif
+
+#ifdef CONFIG_WIRELESS_EXT
+#define mtlk_wireless_send_event   wireless_send_event
 #endif
 
 // Wireless extensions 

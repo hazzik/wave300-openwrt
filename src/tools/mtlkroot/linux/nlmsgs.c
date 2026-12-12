@@ -39,7 +39,9 @@
 struct sock *bt_acs_nl_sock = NULL;
 DEFINE_MUTEX(bt_acs_nl_mutex);
 static void bt_acs_nl_input (struct sk_buff *inskb) {}
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,7,0)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,19,0)
+static int bt_acs_nl_bind (struct net *net, int group) { return 0; }
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(3,7,0)
 static void bt_acs_nl_bind (int group) {}
 #endif
 
@@ -48,12 +50,29 @@ static void bt_acs_nl_bind (int group) {}
 /* Module parameter */
 extern int mtlk_genl_family_id;
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,13,0)
+/* One group per NETLINK_*_GROUP bit in nl.h, in bit order */
+static const struct genl_multicast_group mtlk_genl_mcgrps[] = {
+        { .name = "message" },
+        { .name = "irbm" },
+        { .name = "logserver" },
+};
+#endif
+
 /* family structure */
 static struct genl_family mtlk_genl_family = {
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4,10,0)
         .id = GENL_ID_GENERATE,
+#else
+        .module = THIS_MODULE,
+#endif
         .name = MTLK_GENL_FAMILY_NAME,
         .version = MTLK_GENL_FAMILY_VERSION,
         .maxattr = MTLK_GENL_ATTR_MAX,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,13,0)
+        .mcgrps = mtlk_genl_mcgrps,
+        .n_mcgrps = ARRAY_SIZE(mtlk_genl_mcgrps),
+#endif
 };
 
 #else /* MTCFG_USE_GENL */
@@ -125,12 +144,14 @@ int mtlk_nl_bt_acs_init(void)
   bt_acs_nl_sock = netlink_kernel_create(&init_net, NETLINK_BT_ACS, NETLINK_BT_ACS_GROUP_LAST,
                                           bt_acs_nl_input, &bt_acs_nl_mutex, THIS_MODULE);
 #else
-  struct netlink_kernel_cfg bt_acs_nl_cfg;
+  struct netlink_kernel_cfg bt_acs_nl_cfg = {};
 
   bt_acs_nl_cfg.groups = NETLINK_BT_ACS_GROUP_LAST;
   bt_acs_nl_cfg.flags = 0;
   bt_acs_nl_cfg.input = &bt_acs_nl_input;
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6,11,0)
   bt_acs_nl_cfg.cb_mutex = &bt_acs_nl_mutex;
+#endif
   bt_acs_nl_cfg.bind = &bt_acs_nl_bind;
 
   bt_acs_nl_sock = netlink_kernel_create(&init_net, NETLINK_BT_ACS, &bt_acs_nl_cfg);
@@ -315,14 +336,27 @@ int mtlk_nl_send_brd_msg(void *data, int length, gfp_t flags, u32 dst_group, u8 
   memcpy((char *)mhdr + sizeof(*mhdr), data, length);
 
   /* send multicast genetlink message */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4,0,0)
+  genlmsg_end(skb, msg_header);
+#else
   genl_res = genlmsg_end(skb, msg_header);
   if (genl_res < 0)
     goto out_free_skb;
+#endif
   
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,13,0)
+  /* the group is the index of the dst_group bit in mtlk_genl_mcgrps */
+  send_group = ffs(dst_group) - 1;
+  if (send_group < 0 || send_group >= ARRAY_SIZE(mtlk_genl_mcgrps))
+    goto out_free_skb;
+#else
   /* the group to broadcast on is calculated on base of family id */
   send_group = mtlk_genl_family.id + dst_group - 1;
+#endif
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(2,6,19)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,13,0)
+  genl_res = genlmsg_multicast(&mtlk_genl_family, skb, 0, send_group, flags);
+#elif LINUX_VERSION_CODE < KERNEL_VERSION(2,6,19)
   genl_res = genlmsg_multicast(skb, 0, send_group);
 #else
   genl_res = genlmsg_multicast(skb, 0, send_group, flags);

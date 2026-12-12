@@ -29,7 +29,11 @@
 #include <linux/wireless.h>
 #include <linux/if_arp.h>
 #include <net/iw_handler.h>
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,12,0)
+#include <linux/unaligned.h>
+#else
 #include <asm/unaligned.h>
+#endif
 
 #ifdef MTLK_HAVE_PPA
   #if defined(CONFIG_IFX_PPA_API_DIRECTPATH)
@@ -357,7 +361,11 @@ mtlk_df_user_set_flags(mtlk_df_user_t *df_user, uint32 newflags)
   MTLK_ASSERT(NULL != df_user->dev);
 
   rtnl_lock();
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5,0,0)
+  res = dev_change_flags(df_user->dev, newflags, NULL);
+#else
   res = dev_change_flags(df_user->dev, newflags);
+#endif
   rtnl_unlock();
 
   return res;
@@ -392,7 +400,11 @@ void __MTLK_IFUNC
 mtlk_df_ui_notify_tx_start(mtlk_df_t *df)
 {
   MTLK_ASSERT(NULL != df);
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4,7,0)
+  netif_trans_update(mtlk_df_get_user(df)->dev);
+#else
   mtlk_df_get_user(df)->dev->trans_start = jiffies;
+#endif
 }
 
 MTLK_INIT_STEPS_LIST_BEGIN(df_user)
@@ -664,7 +676,11 @@ mtlk_df_ui_linux_ioctl_setap (struct net_device *dev,
   ILOG1_SY("%s: Handle request: connect to %Y", dev->name, sa->sa_data);
 
   res = _mtlk_df_user_invoke_core(df_user->df, MTLK_CORE_REQ_CONNECT_STA,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,2,0)
+                                  &clpb, &sa->sa_data, sizeof(sa->sa_data_min));
+#else
                                   &clpb, &sa->sa_data, sizeof(sa->sa_data));
+#endif
   res = _mtlk_df_user_process_core_retval_void(res, clpb, MTLK_CORE_REQ_CONNECT_STA, TRUE);
 
 finish:
@@ -983,7 +999,11 @@ _mtlk_df_user_set_mac_addr_internal (struct net_device *dev,
   }
 
   res = _mtlk_df_user_invoke_core(df_user->df, MTLK_CORE_REQ_SET_MAC_ADDR,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,2,0)
+                                  &clpb, addr->sa_data, sizeof(addr->sa_data_min));
+#else
                                   &clpb, addr->sa_data, sizeof(addr->sa_data));
+#endif
   res = _mtlk_df_user_process_core_retval_void(res, clpb, MTLK_CORE_REQ_SET_MAC_ADDR, TRUE);
 
   if(MTLK_ERR_OK == res)
@@ -4337,7 +4357,9 @@ _mtlk_df_user_prevent_change_mtu(struct net_device *dev, int new_mtu)
 
 static void _mtlk_df_user_fill_callbacks(mtlk_df_user_t *df_user)
 {
+#ifdef CONFIG_WIRELESS_EXT
   df_user->dev->wireless_handlers = (struct iw_handler_def *)&mtlk_linux_handler_def;
+#endif
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(2,6,29)
   df_user->dev->hard_start_xmit = _mtlk_df_user_start_tx;
@@ -4420,7 +4442,11 @@ _mtlk_df_user_unregister_ndev(mtlk_df_user_t *df_user, mtlk_vap_manager_interfac
        * On ioctl exit rtnl_unlock() is called, which in turn calls netdev_run_todo() function
        * - it completes unregistration of network device.
        * We MUST NOT call rtnl_unlock() from within ioctl */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4,12,0)
+      df_user->dev->needs_free_netdev = true;
+#else
       df_user->dev->destructor = free_netdev;
+#endif
 
       /* doesn't hold rtnl_lock(), it's already held, because we are in ioctl now */
       unregister_netdevice(df_user->dev);
@@ -4567,7 +4593,9 @@ mtlk_df_ui_indicate_rx_data(mtlk_df_t *df, mtlk_nbuf_t *nbuf)
 
   nbuf->protocol        = eth_type_trans(nbuf, nbuf->dev);
   res                   = netif_rx(nbuf);
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4,11,0)
   df_user->dev->last_rx = jiffies;
+#endif
 
   if(NET_RX_SUCCESS != res)
   {
@@ -4629,7 +4657,7 @@ _mtlk_df_user_notify_mac_addr_event( mtlk_df_user_t *df_user,
   req_data.ap_addr.sa_family = ARPHRD_ETHER;
   mtlk_osal_copy_eth_addresses(req_data.ap_addr.sa_data, mac);
 
-  wireless_send_event(df_user->dev, event_id, &req_data, NULL);
+  mtlk_wireless_send_event(df_user->dev, event_id, &req_data, NULL);
 }
 
 void __MTLK_IFUNC
@@ -4681,7 +4709,7 @@ mtlk_df_ui_notify_secure_node_connect(mtlk_df_t *df,
 
   wrqu.data.length = p - buf +1;
 
-  wireless_send_event(mtlk_df_get_user(df)->dev, IWEVCUSTOM, &wrqu, buf);
+  mtlk_wireless_send_event(mtlk_df_get_user(df)->dev, IWEVCUSTOM, &wrqu, buf);
 }
 
 void __MTLK_IFUNC
@@ -4712,7 +4740,7 @@ mtlk_df_ui_notify_mic_failure(mtlk_df_t *df,
     MTLK_ASSERT(!"Unknown MIC failure type");
   }
 
-  wireless_send_event(mtlk_df_get_user(df)->dev, IWEVMICHAELMICFAILURE, &wrqu, (char*)&mic);
+  mtlk_wireless_send_event(mtlk_df_get_user(df)->dev, IWEVMICHAELMICFAILURE, &wrqu, (char*)&mic);
 }
 
 void __MTLK_IFUNC
@@ -4725,7 +4753,7 @@ mtlk_df_ui_notify_scan_complete(mtlk_df_t *df)
   wrqu.data.length = 0;
   wrqu.data.flags = 0;
 
-  wireless_send_event(mtlk_df_get_user(df)->dev, SIOCGIWSCAN, &wrqu, NULL);
+  mtlk_wireless_send_event(mtlk_df_get_user(df)->dev, SIOCGIWSCAN, &wrqu, NULL);
 }
 
 static const mtlk_guid_t IRBE_RMMOD = MTLK_IRB_GUID_RMMOD;
@@ -8466,7 +8494,11 @@ mtlk_df_user_delete(mtlk_df_user_t* df_user)
   struct net_device* dev = df_user->dev;
 
   _mtlk_df_user_cleanup(df_user);
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4,12,0)
+  if (dev && !dev->needs_free_netdev) {
+#else
   if (dev && !dev->destructor) {
+#endif
     free_netdev(dev);
   }
 }

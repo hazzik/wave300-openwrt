@@ -183,7 +183,9 @@ mtlk_cdev_t mtlk_log_dev;
 struct file_operations mtlk_log_fops =
 {
   .owner =     THIS_MODULE,
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6,12,0)
   .llseek =    no_llseek,
+#endif
   .open =      cdev_log_open,
   .release =   cdev_log_release,
   .read =      cdev_log_read,
@@ -284,7 +286,22 @@ mtlk_log_on_cleanup(void)
   MTLK_CLEANUP_END(logdrv_osdep, MTLK_OBJ_PTR(&log_data_osdep));
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,10,0)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5,6,0)
+static const struct proc_ops logger_debug_fops = {
+  .proc_open    = logger_debug_open,
+  .proc_read    = seq_read,
+  .proc_lseek   = seq_lseek,
+  .proc_release = single_release,
+  .proc_write   = logger_debug_write
+};
+
+static const struct proc_ops logger_stat_fops = {
+  .proc_open    = logger_stat_open,
+  .proc_read    = seq_read,
+  .proc_lseek   = seq_lseek,
+  .proc_release = single_release,
+};
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(3,10,0)
 static const struct file_operations logger_debug_fops = {
   .owner      = THIS_MODULE,
   .open       = logger_debug_open,
@@ -800,22 +817,20 @@ static int logger_stat_read (char *page, char **start, off_t off,
 #else
 static int show_logger_stat(struct seq_file *seq, void *v)
 {
-  int bytes_written = 0;
-
   mtlk_osal_lock_acquire(&log_data.data_lock);
 
-  bytes_written += seq_printf(seq, "%10u\tLog packets processed successfully\n",
-                              log_data.log_pkt_reservations_succeeded);
-  bytes_written += seq_printf(seq, "%10u\tLog packets failed to process\n",
-                              log_data.log_pkt_reservations_failed);
-  bytes_written += seq_printf(seq, "%10u\tLog buffer allocations succeeded\n",
-                              log_data.log_buff_allocations_succeeded);
-  bytes_written += seq_printf(seq, "%10u\tLog buffer allocations failed\n",
-                              log_data.log_buff_allocations_failed);
+  seq_printf(seq, "%10u\tLog packets processed successfully\n",
+             log_data.log_pkt_reservations_succeeded);
+  seq_printf(seq, "%10u\tLog packets failed to process\n",
+             log_data.log_pkt_reservations_failed);
+  seq_printf(seq, "%10u\tLog buffer allocations succeeded\n",
+             log_data.log_buff_allocations_succeeded);
+  seq_printf(seq, "%10u\tLog buffer allocations failed\n",
+             log_data.log_buff_allocations_failed);
 
   mtlk_osal_lock_release(&log_data.data_lock);
 
-  return bytes_written;
+  return 0;
 }
 
 static int logger_stat_open(struct inode *inode, struct file *file)

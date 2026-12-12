@@ -20,6 +20,9 @@
 #include <linux/interrupt.h>
 #include <linux/device.h>
 #include <linux/pci.h>
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,10,0)
+#include <lantiq.h>
+#endif
 
 #ifdef MTCFG_PLATFORM_GEN35FPGA
   #include <mtlk_interrupt.h>
@@ -174,7 +177,11 @@ _pci_start(struct pci_dev *dev)
 
   pci_set_master(dev);
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5,18,0)
+  if (0 != dma_set_mask(&dev->dev, PCI_SUPPORTED_DMA_MASK))
+#else
   if (0 != pci_set_dma_mask(dev, PCI_SUPPORTED_DMA_MASK))
+#endif
     return MTLK_ERR_UNKNOWN;
 
   return MTLK_ERR_OK;
