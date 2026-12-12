@@ -1,0 +1,28 @@
+# autotools output: autoreconf -i and the top Makefile create these again
+Makefile.in
+/aclocal.m4
+/autom4te.cache/
+/branch_version.m4
+/compile
+/config.guess
+/config.h.in
+/config.h.in~
+/config.sub
+/configure
+/configure~
+/depcomp
+/install-sh
+/missing
+
+# build output of the top Makefile and tools/kconfig
+/.config
+/.config.h
+/.config.old
+/.build_tree_ts
+/builds/
+app_toolchain_info
+/tools/kconfig/conf
+/tools/kconfig/mconf
+/tools/kconfig/qconf
+*.o
+*.d
