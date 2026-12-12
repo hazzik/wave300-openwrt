@@ -26,3 +26,17 @@ app_toolchain_info
 /tools/kconfig/qconf
 *.o
 *.d
+
+# radio library, unpacked by scripts/extract-vendor-files.sh
+/wireless/driver/rflib/
+
+# files of the OpenWrt package build in place (USE_SOURCE_DIR)
+/.built*
+/.configured_*
+/.prepared*
+/.quilt_checked
+/.source_dir
+/.pkgdir/
+/apk-*/
+/ipkg-*/
+/Module.symvers.tmp

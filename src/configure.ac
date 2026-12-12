@@ -205,6 +205,18 @@ AS_IF([which $(get_kernel_cross_compile)gcc >/dev/null],
       [AC_MSG_ERROR([Target kernel compiler not found])])
 
 AC_SUBST(kernel_dir)
+
+# Linux 5.10 and above build only modules for an M= folder,
+# so add lib.a as an explicit goal.
+AC_MSG_CHECKING([for the kernel library goal])
+kernel_version_code=`sed -n 's/^#define LINUX_VERSION_CODE //p' \
+                     ${kernel_dir}/include/generated/uapi/linux/version.h \
+                     ${kernel_dir}/include/linux/version.h 2>/dev/null | head -n 1`
+AS_IF([test -n "${kernel_version_code}" && \
+       test ${kernel_version_code} -ge $(( (5 << 16) + (10 << 8) ))],
+      [kernel_lib_target=lib.a], [kernel_lib_target=])
+AC_MSG_RESULT([${kernel_lib_target:-default}])
+AC_SUBST(kernel_lib_target)
 AC_SUBST(kernel_cross_compile, $(get_kernel_cross_compile))
 AC_SUBST(kernel_cflags)
 

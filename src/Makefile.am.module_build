@@ -5,7 +5,7 @@ define $(module_canonical_name)_BUILD_CMD
      (test -e $(abs_builddir)/$($(module_canonical_name)_src_dir)/Kbuild || \
       ln -s $(abs_srcdir)/$($(module_canonical_name)_src_dir)/Kbuild $(abs_builddir)/$($(module_canonical_name)_src_dir)/Kbuild) && \
      cd $($(module_canonical_name)_src_dir) && \
-     echo -n > .mtlk_kernel_target && \
+     echo @kernel_lib_target@ > .mtlk_kernel_target && \
      { test x"$(mtlk_build_kernel_library)" = x"y" || echo modules > .mtlk_kernel_target; } && \
          $(MAKE) $(KERNEL_MAKE_EXT_PARAMS) -C @kernel_dir@ M=$(CURDIR)/$($(module_canonical_name)_src_dir) `cat .mtlk_kernel_target` \
                                   abs_srcdir=$(abs_srcdir)/$($(module_canonical_name)_src_dir)/ \
@@ -22,7 +22,11 @@ define $(module_canonical_name)_BUILD_CMD
                                   CUSTOM_DRV_ENV_INFO=@CUSTOM_DRV_ENV_INFO@ \
                                   LD_LIBRARY_PATH=@env_lib_path@ \
                                   mtlk_build_kernel_library=$(mtlk_build_kernel_library) && \
-     { { test x"$(mtlk_build_kernel_library)" != x"y"; } || echo lib.a > .built_binary_name; } && \
+     { { test x"$(mtlk_build_kernel_library)" != x"y"; } || \
+       { echo lib.a > .built_binary_name && \
+         { test "`head -c 7 lib.a`" != "!<thin>" || \
+           { members=`@kernel_cross_compile@ar t lib.a` && rm -f lib.a && \
+             @kernel_cross_compile@ar rcs lib.a $$members; }; }; }; } && \
      { { test x"$(mtlk_build_kernel_library)" = x"y"; } || echo $($(module_canonical_name)_binary_name) > .built_binary_name; } && \
      ( @kernel_cross_compile@strip -dx `cat .built_binary_name` ) && \
      ( $(rebase_copy_cmd) drv_toolchain_info $(abs_builddir)) && \
