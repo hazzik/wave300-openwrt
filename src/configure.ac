@@ -157,6 +157,12 @@ AM_CONDITIONAL([BUILD_WIRELESS_SHARED],
                 test "x${CONFIG_LIN_MTTOOLS}" = xy \
               ])
 
+AM_CONDITIONAL([BUILD_TOOLS_SHARED],
+               [test "x${CONFIG_LIN_MTTOOLS}" = xy || \
+                test "x${CONFIG_LIN_RTLOG_COMPONENTS}" = xy || \
+                test "x${CONFIG_LIN_DUT}" = xy \
+              ])
+
 AM_CONDITIONAL([BUILD_WIRELESS_DATA],
                [test "x${CONFIG_LIN_DRV}" = xy || \
                 test "x${CONFIG_LIN_MTTOOLS}" = xy \

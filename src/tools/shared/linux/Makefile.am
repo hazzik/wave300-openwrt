@@ -2,6 +2,8 @@
 
 include $(top_srcdir)/Makefile.am.target_apps
 
+if BUILD_TOOLS_SHARED
+
 logger_origin_name = libmtlk
 logger_binary_name = mtlk.o
 logger_origin_id = 4
@@ -36,6 +38,8 @@ libmtlkcpp_a_SOURCES = $(srcdir)/../aux_utils.cpp  \
                        $(srcdir)/../Debug.cpp  \
                        $(srcdir)/../ParamInfo.cpp \
                        LinException.h
+
+endif
 
 noinst_HEADERS = mtlkidefs.h mtlkinc.h mtlkpack.h
 dist_noinst_SCRIPTS = $(tools_srcdir)/mtidl/mtidl_ini.pl
