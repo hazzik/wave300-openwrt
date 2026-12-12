@@ -25,7 +25,7 @@ define Package/wave300-vendor
 endef
 
 define Build/Prepare
-	$(HOST_TAR) -xf $(DL_DIR)/$(PKG_SOURCE) -C $(PKG_BUILD_DIR) --occurrence=1 \
+	$(HOST_TAR) -xf $(DL_DIR)/$(PKG_SOURCE) -C $(PKG_BUILD_DIR) -I lbzip2 --occurrence=1 \
 		$(IMAGES)/fw $(IMAGES)/progmodels/wave300 --wildcards '$(RFLIB)'
 endef
 

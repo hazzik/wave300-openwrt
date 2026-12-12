@@ -1,5 +1,6 @@
 # downloads, shared with the SDK
-/dl/
+/dl/*
+!/dl/.gitkeep
 
 # output of build.sh
 /bin/

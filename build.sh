@@ -23,8 +23,7 @@ docker build --platform linux/amd64 -t "$IMAGE" \
   ${OPENWRT_MIRROR:+--build-arg OPENWRT_MIRROR="$OPENWRT_MIRROR"} \
   --build-arg SUBTARGET="$SUBTARGET" \
   --build-arg SDK_SHA256="$SDK_SHA256" \
+  --build-context package=package --build-context dl=dl \
   docker
-mkdir -p dl
 docker run --rm --platform linux/amd64 -v "$PWD:/repo" -v "$PWD/dl:/sdk/dl" \
-  -v "$PWD/package:/sdk/package/wave300" \
-  -e WAVE300_ROOT=/repo "$IMAGE"
+  -v "$PWD/package:/sdk/package/wave300" "$IMAGE"
