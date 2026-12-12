@@ -378,7 +378,7 @@ mtlk_df_ui_set_mac_addr(mtlk_df_t *df, const uint8* mac_addr)
   MTLK_ASSERT(NULL != df);
   MTLK_ASSERT(NULL != mac_addr);
 
-  mtlk_osal_copy_eth_addresses(mtlk_df_get_user(df)->dev->dev_addr, mac_addr);
+  eth_hw_addr_set(mtlk_df_get_user(df)->dev, mac_addr);
 }
 
 const uint8* __MTLK_IFUNC
@@ -1008,7 +1008,7 @@ _mtlk_df_user_set_mac_addr_internal (struct net_device *dev,
 
   if(MTLK_ERR_OK == res)
   {
-    mtlk_osal_copy_eth_addresses(dev->dev_addr, addr->sa_data);
+    eth_hw_addr_set(dev, (const u8 *)addr->sa_data);
   }
 
 finish:
