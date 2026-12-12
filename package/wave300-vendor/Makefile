@@ -15,6 +15,7 @@ include $(INCLUDE_DIR)/package.mk
 PKG_DEFAULT_DEPENDS:=
 
 VENDOR_DIR:=$(PKG_SOURCE:.tar.bz2=)
+IMAGES:=$(VENDOR_DIR)/package/feeds/ltq_feeds_wave/lq-wave-300/files/root/mtlk/images
 RFLIB:=$(VENDOR_DIR)/dl/*.rflib.*
 
 define Package/wave300-vendor
@@ -25,7 +26,7 @@ endef
 
 define Build/Prepare
 	$(HOST_TAR) -xf $(DL_DIR)/$(PKG_SOURCE) -C $(PKG_BUILD_DIR) --occurrence=1 \
-		--wildcards '$(RFLIB)'
+		$(IMAGES)/fw $(IMAGES)/progmodels/wave300 --wildcards '$(RFLIB)'
 endef
 
 define Build/Compile
@@ -33,7 +34,8 @@ endef
 
 define Build/InstallDev
 	$(INSTALL_DIR) $(1)/wave300-vendor
-	$(CP) $(PKG_BUILD_DIR)/$(RFLIB) $(1)/wave300-vendor/
+	$(CP) $(PKG_BUILD_DIR)/$(RFLIB) $(PKG_BUILD_DIR)/$(IMAGES)/fw $(1)/wave300-vendor/
+	$(CP) $(PKG_BUILD_DIR)/$(IMAGES)/progmodels/wave300 $(1)/wave300-vendor/progmodels
 endef
 
 $(eval $(call BuildPackage,wave300-vendor))

@@ -14,7 +14,7 @@ include $(INCLUDE_DIR)/package.mk
 define KernelPackage/ltq-wave300
   SUBMENU:=Wireless Drivers
   TITLE:=Lantiq WAVE300 driver
-  DEPENDS:=@TARGET_lantiq @PCI_SUPPORT
+  DEPENDS:=@TARGET_lantiq @PCI_SUPPORT +ltq-wave300-firmware
   FILES:= \
 	$(PKG_BUILD_DIR)/builds/openwrt/tools/mtlkroot/mtlkroot.ko \
 	$(PKG_BUILD_DIR)/builds/openwrt/wireless/driver/mtlk.ko

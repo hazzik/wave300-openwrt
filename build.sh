@@ -1,6 +1,6 @@
 #!/bin/sh
-# Build the driver package for OpenWrt 25.12.6 lantiq/<subtarget> in Docker
-# and copy it to bin/<subtarget>/.
+# Build the packages for OpenWrt 25.12.6 lantiq/<subtarget> in Docker
+# and copy them to bin/<subtarget>/.
 #   ./build.sh xrx200|xrx200_legacy
 # OPENWRT_MIRROR sets the server to download the SDK from (default:
 # https://downloads.openwrt.org).
