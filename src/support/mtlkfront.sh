@@ -175,7 +175,7 @@ if logger_preprocessing_enabled && \
         grep -v '\\.mod\\.c$'                        | \
         sed 's/\\\\//'                               | \
         grep -v 'logmacros\\.[hc]'                   | \
-        xargs -n 1 -r readlink -f                    | \
+        xargs -r readlink -f                         | \
         grep $TOP_SRCDIR`
 
   # DEPS already contains name of file being compiled, so we just need 
