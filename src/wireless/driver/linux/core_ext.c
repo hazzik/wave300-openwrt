@@ -3864,6 +3864,8 @@ _handle_fw_dfs_end (mtlk_handle_t core_object, const void *data, uint32 data_siz
   MTLK_UNREFERENCED_PARAM(data_size);
 
   mtlk_dot11h_initial_wait_end(mtlk_core_get_dfs(core));
+  mtlk_df_ui_notify_dfs_event(mtlk_vap_get_df(core->vap_handle), MTLK_DF_DFS_CAC_ENDED,
+                              (uint16)MTLK_CORE_PDB_GET_INT(core, PARAM_DB_CORE_CHANNEL_CUR), 0);
   (void)mtlk_coc_set_power_mode(core->slow_ctx->coc_mngmt,
                                 mtlk_coc_get_auto_mode_cfg(core->slow_ctx->coc_mngmt));
 
@@ -7261,6 +7263,10 @@ int __MTLK_IFUNC mtlk_core_on_channel_switch_done(mtlk_vap_handle_t vap_handle,
     switch_data.reason = WSSA_SWR_UNKNOWN;
     break;
   }
+
+  mtlk_df_ui_notify_dfs_event(mtlk_vap_get_df(vap_handle), MTLK_DF_DFS_CH_SWITCHED, primary_channel,
+                              (secondary_channel_offset == UMI_CHANNEL_SW_MODE_SCA) ? 1 :
+                              (secondary_channel_offset == UMI_CHANNEL_SW_MODE_SCB) ? -1 : 0);
 
   return mtlk_wssd_send_event(mtlk_vap_get_irbd(vap_handle),
                               MTLK_WSSA_DRV_EVENT_CH_SWITCH,

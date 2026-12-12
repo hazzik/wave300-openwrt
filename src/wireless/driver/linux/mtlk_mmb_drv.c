@@ -62,6 +62,7 @@ static int debug = 0;
                                             /* DDR that is mapped into BB CPU */
                                             /* internal memory region         */
 int bb_cpu_ddr_mb_number = MTLK_G35_DEFAULT_CPU_MB_NUMBER;
+int radar_test = 0;
 
 #ifdef MTLK_DEBUG
 extern int step_to_fail;
@@ -79,6 +80,7 @@ module_param(bb_cpu_ddr_mb_number, int, 0);
 module_param(step_to_fail, int, 0);
 #endif
 module_param(cpu_freq, int, 0);
+module_param(radar_test, int, 0);
 
 MODULE_PARM_DESC(ap, "Make an access point");
 MODULE_PARM_DESC(dut, "Start driver in device under test (DUT) mode");
@@ -88,6 +90,7 @@ MODULE_PARM_DESC(bb_cpu_ddr_mb_number, "Offset of DDR memory region allocated fo
 MODULE_PARM_DESC(step_to_fail, "Init step to simulate fail");
 #endif
 MODULE_PARM_DESC(cpu_freq, "CPU working frequency in Hz");
+MODULE_PARM_DESC(radar_test, "1: run radar detection on every channel, to test the radar detector on channels without radar rules");
 
 struct _mtlk_mmb_drv_t {
   mtlk_vap_manager_t    *vap_manager;

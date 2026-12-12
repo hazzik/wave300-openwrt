@@ -25,6 +25,7 @@
 #include "wpa.h"
 #include "mtlk_df.h"
 #include "mtlk_df_nbuf.h"
+#include "mtlk_cfg80211.h"
 
 #include <linux/wireless.h>
 #include <linux/if_arp.h>
@@ -71,8 +72,10 @@
 #define LOG_LOCAL_GID   GID_DFUSER
 #define LOG_LOCAL_FID   1
 
+#include "mtlk_df_user_debug_proc.h"
+
 #define _DF_STAT_POLL_PERIOD   (125)
-#define _DF_RTS_THRESHOLD_MIN 100
+#define _DF_RTS_THRESHOLD_MIN MTLK_RTS_THRESHOLD_MIN
 #define _DF_WAIT_FW_ASSERT    2000
 
 #define DF_USER_DEFAULT_IWPRIV_LIM_VALUE (-1)
@@ -197,6 +200,9 @@ struct _mtlk_df_user_t
   mtlk_df_user_ppa_t ppa;
 #endif
   mtlk_osal_event_t    fw_hang_evts[NUM_OF_MIPS];
+
+  /* nl80211 control interface (master interface only) */
+  struct mtlk_cfg80211 *cfg;
 
 
   MTLK_DECLARE_INIT_LOOP(FW_HANG_EVTs);
@@ -616,6 +622,13 @@ _mtlk_df_user_iface_open(struct net_device *dev)
 
   MTLK_ASSERT(NULL != df_user);
 
+  if (dev->ieee80211_ptr) {
+    /* hostapd brings the interface up first and starts the AP later
+       through nl80211 (start_ap), once SSID/channel/keys are known */
+    netif_carrier_off(dev);
+    return 0;
+  }
+
   res = _mtlk_df_user_invoke_core(df_user->df, MTLK_CORE_REQ_ACTIVATE_OPEN, &clpb, NULL, 0);
   res = _mtlk_df_user_process_core_retval(res, clpb, MTLK_CORE_REQ_ACTIVATE_OPEN, TRUE);
 
@@ -633,6 +646,15 @@ _mtlk_df_user_iface_stop(struct net_device *dev)
 
   ILOG1_S("%s: stop the interface", mtlk_df_user_get_name(df_user));
 
+  if (dev->ieee80211_ptr) {
+    mtlk_cfg80211_abort_scan(df_user->cfg);
+    if (!mtlk_cfg80211_ap_started(dev)) {
+      mtlk_cfg80211_ndev_closed(dev);
+      return 0;
+    }
+    mtlk_cfg80211_ndev_stopped(dev);
+  }
+
   /*
     The following loop was implemented since the OS might not
     interpret an -EAGAIN error code correctly and hence will not
@@ -646,6 +668,8 @@ _mtlk_df_user_iface_stop(struct net_device *dev)
     mtlk_osal_msleep(100);
   } while ((MTLK_ERR_OK != res) && (MTLK_ERR_FW != res));
 
+  if (dev->ieee80211_ptr)
+    mtlk_cfg80211_ndev_closed(dev);
   return 0;
 }
 
@@ -3765,6 +3789,9 @@ _mtlk_df_user_iwpriv_set_core_param(mtlk_df_user_t* df_user, uint32 param_id, ch
     _DF_USER_SET_ON_PARAM(PRM_ID_POWER_SELECTION, MTLK_CORE_REQ_SET_MASTER_CFG, FALSE, mtlk_master_core_cfg_t, master_core_cfg)
       MTLK_CFG_SET_ITEM(master_core_cfg, power_selection, *(uint32*)data);
 
+    _DF_USER_SET_ON_PARAM(PRM_ID_TX_POWER_USER_LIMIT, MTLK_CORE_REQ_SET_MASTER_CFG, FALSE, mtlk_master_core_cfg_t, master_core_cfg)
+      MTLK_CFG_SET_ITEM(master_core_cfg, tx_power_user_limit, *(uint32*)data);
+
 
     _DF_USER_SET_ON_PARAM(PRM_ID_RX_HIGH_THRESHOLD, MTLK_CORE_REQ_SET_MASTER_CFG, FALSE, mtlk_master_core_cfg_t, master_core_cfg)
       MTLK_CFG_SET_ITEM_BY_FUNC(master_core_cfg, rx_high_threshold, __set_item_value_int8,
@@ -4426,6 +4453,14 @@ static void _mtlk_df_ui_delete_debug_dir(mtlk_df_user_t* df_user)
   df_user->slow_ctx->proc_df_debug_node = NULL;
 }
 
+static struct mtlk_cfg80211 *
+_mtlk_df_user_master_cfg(mtlk_df_user_t *df_user)
+{
+  mtlk_df_t *master = mtlk_vap_manager_get_master_df(mtlk_df_get_vap_manager(df_user->df));
+
+  return master ? mtlk_df_get_user(master)->cfg : NULL;
+}
+
 static void
 _mtlk_df_user_unregister_ndev(mtlk_df_user_t *df_user, mtlk_vap_manager_interface_e intf)
 {
@@ -4435,6 +4470,8 @@ _mtlk_df_user_unregister_ndev(mtlk_df_user_t *df_user, mtlk_vap_manager_interfac
        * so no need to check is slave or not here
        * this call holds rtnl_lock() */
       unregister_netdev(df_user->dev);
+      mtlk_cfg80211_destroy(df_user->cfg);
+      df_user->cfg = NULL;
       break;
 
     case MTLK_VAP_SLAVE_INTERFACE:
@@ -4448,8 +4485,10 @@ _mtlk_df_user_unregister_ndev(mtlk_df_user_t *df_user, mtlk_vap_manager_interfac
       df_user->dev->destructor = free_netdev;
 #endif
 
-      /* doesn't hold rtnl_lock(), it's already held, because we are in ioctl now */
-      unregister_netdevice(df_user->dev);
+      /* doesn't hold rtnl_lock(), it's already held, because we are in ioctl now.
+         With cfg80211, del_virtual_intf has unregistered it already. */
+      if (df_user->dev->reg_state == NETREG_REGISTERED)
+        unregister_netdevice(df_user->dev);
       break;
 
     default:
@@ -4466,10 +4505,38 @@ _mtlk_df_user_register_ndev(mtlk_df_user_t *df_user, mtlk_vap_manager_interface_
       /* master interface can be removed only in case of driver remove (rmmod),
        * so no need to check is slave or not here
        * this call holds rtnl_lock() */
+      if (mtlk_df_is_ap(df_user->df)) {
+        mtlk_vap_handle_t vap = mtlk_df_get_vap_handle(df_user->df);
+        struct device *parent = mtlk_vap_get_hw_vft(vap)->get_device(vap);
+
+        df_user->cfg = mtlk_cfg80211_create(df_user, df_user->dev, parent);
+        if (!df_user->cfg) {
+          res = -ENOMEM;
+          break;
+        }
+        res = mtlk_cfg80211_register(df_user->cfg);
+        if (res) {
+          mtlk_cfg80211_destroy(df_user->cfg);
+          df_user->cfg = NULL;
+          break;
+        }
+      }
       res = register_netdev(df_user->dev);
+      if (res && df_user->cfg) {
+        mtlk_cfg80211_destroy(df_user->cfg);
+        df_user->cfg = NULL;
+      }
       break;
 
     case MTLK_VAP_SLAVE_INTERFACE:
+      /* With cfg80211, add_virtual_intf registers the net device once this
+         core request returns. The core runs this request in its own thread,
+         and cfg80211's register notifier would wait there for the wiphy
+         lock that nl80211 holds while it waits for the request. */
+      if (_mtlk_df_user_master_cfg(df_user)) {
+        res = 0;
+        break;
+      }
       /* doesn't hold rtnl_lock(), it's already held, because we are in ioctl now */
       res = register_netdevice(df_user->dev);
 
@@ -4677,12 +4744,20 @@ mtlk_df_ui_notify_disassociation(mtlk_df_t *df)
 void __MTLK_IFUNC
 mtlk_df_ui_notify_node_connect(mtlk_df_t *df, const uint8 *node_addr)
 {
+  if (mtlk_df_get_user(df)->dev->ieee80211_ptr) {
+    mtlk_cfg80211_sta_connected(mtlk_df_get_user(df)->dev, node_addr, NULL, 0);
+    return;
+  }
   _mtlk_df_user_notify_mac_addr_event(mtlk_df_get_user(df), IWEVREGISTERED, node_addr);
 }
 
 void __MTLK_IFUNC
 mtlk_df_ui_notify_node_disconect(mtlk_df_t *df, const uint8 *node_addr)
 {
+  if (mtlk_df_get_user(df)->dev->ieee80211_ptr) {
+    mtlk_cfg80211_sta_disconnected(mtlk_df_get_user(df)->dev, node_addr);
+    return;
+  }
   _mtlk_df_user_notify_mac_addr_event(mtlk_df_get_user(df), IWEVEXPIRED, node_addr);
 }
 
@@ -4698,6 +4773,11 @@ mtlk_df_ui_notify_secure_node_connect(mtlk_df_t *df,
   size_t i;
 
   MTLK_ASSERT(NULL != df);
+
+  if (mtlk_df_get_user(df)->dev->ieee80211_ptr) {
+    mtlk_cfg80211_sta_connected(mtlk_df_get_user(df)->dev, node_addr, rsnie, rsnie_len);
+    return;
+  }
 
   p += sprintf(p, "NEWSTA " MAC_PRINTF_FMT ", RSNIE_LEN %i : ",
                MAC_PRINTF_ARG(node_addr), rsnie_len);
@@ -4722,6 +4802,11 @@ mtlk_df_ui_notify_mic_failure(mtlk_df_t *df,
 
   MTLK_ASSERT(NULL != df);
   MTLK_ASSERT(NULL != src_mac);
+
+  if (mtlk_df_get_user(df)->dev->ieee80211_ptr) {
+    mtlk_cfg80211_mic_failure(mtlk_df_get_user(df)->dev, src_mac, fail_type == MIC_FAIL_GROUP);
+    return;
+  }
 
   wrqu.data.length = sizeof(struct iw_michaelmicfailure);
 
@@ -4754,6 +4839,16 @@ mtlk_df_ui_notify_scan_complete(mtlk_df_t *df)
   wrqu.data.flags = 0;
 
   mtlk_wireless_send_event(mtlk_df_get_user(df)->dev, SIOCGIWSCAN, &wrqu, NULL);
+  mtlk_cfg80211_scan_complete(mtlk_df_get_user(df)->cfg);
+}
+
+void __MTLK_IFUNC
+mtlk_df_ui_notify_dfs_event(mtlk_df_t *df, mtlk_df_dfs_event_e event,
+                            uint16 channel, int8 sec_offset)
+{
+  MTLK_ASSERT(NULL != df);
+
+  mtlk_cfg80211_dfs_event(mtlk_df_get_user(df)->cfg, event, channel, sec_offset);
 }
 
 static const mtlk_guid_t IRBE_RMMOD = MTLK_IRB_GUID_RMMOD;
@@ -6425,6 +6520,7 @@ _proc_management_handlers[] =
   { mtlk_df_ui_reg_reg_limits,                mtlk_df_ui_unreg_reg_limits },
   { mtlk_df_ui_reg_ant_gain,                  mtlk_df_ui_unreg_ant_gain },
   { mtlk_df_ui_reg_debug_mac_assert,          mtlk_df_ui_unreg_debug_mac_assert },
+  { mtlk_df_ui_reg_radar_emulate,             mtlk_df_ui_unreg_radar_emulate },
   { mtlk_df_ui_reg_bcl_read_shram,            mtlk_df_ui_unreg_bcl_read_shram },
   { mtlk_df_ui_reg_core_status,               mtlk_df_ui_unreg_core_status },
   { mtlk_df_ui_reg_debug_igmp_read,           mtlk_df_ui_unreg_debug_igmp_read },
@@ -9572,3 +9668,6 @@ mtlk_df_user_ppa_remove_mac_addr(mtlk_df_t *df, const uint8 *mac_addr)
     }
 #endif /* MTLK_HAVE_PPA */
 }
+
+#include "mtlk_df_user_debug_proc.c"
+#include "mtlk_df_user_cfg80211.c"

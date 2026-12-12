@@ -60,6 +60,8 @@
 #define LOG_LOCAL_GID   GID_CORE
 #define LOG_LOCAL_FID   4
 
+#include "core_tx_power.h"
+
 #ifdef MTCFG_DEBUG
 #define AOCS_DEBUG
 #endif
@@ -2819,8 +2821,16 @@ _mtlk_mbss_send_preactivate_req (struct nic *nic)
 
   mtlk_channels_fill_mbss_pre_activate_req_ext_data(&params, nic, u8SwitchMode, man_entry->payload);
 
+  {
+    extern int radar_test;
+    if (radar_test)
+      pPreActivate->sFrequencyElement.u8SmRequired = 1;
+  }
   u8SmRequired = pPreActivate->sFrequencyElement.u8SmRequired;
   mtlk_dot11h_initial_wait_begin(mtlk_core_get_dfs(nic), u8SmRequired);
+  if (u8SmRequired)
+    mtlk_df_ui_notify_dfs_event(mtlk_vap_get_df(nic->vap_handle), MTLK_DF_DFS_CAC_STARTED,
+                                (uint16)params.channel, 0);
 
   memcpy(pPreActivate->storedCalibrationChannelBitMap,
          nic->storedCalibrationChannelBitMap,
@@ -3040,6 +3050,7 @@ _mtlk_mbss_preactivate (struct nic *nic, BOOL rescan_exempted)
   ILOG0_D("CID-%04x: Pre-activation selected parameters:", mtlk_vap_get_oid(nic->vap_handle));
   mtlk_core_configuration_dump(nic);
 
+  _mtlk_core_apply_tx_power_user_limit(nic);
   _core_set_preactivation_mibs(nic);
 
   /* Set Debug TPC value */
@@ -6947,6 +6958,9 @@ MTLK_CFG_START_CHEK_ITEM_AND_CALL()
   MTLK_CFG_CHECK_ITEM_AND_CALL_VOID(master_cfg, power_selection, _mtlk_core_set_power_selection,
                                      (core, master_cfg->power_selection));
 
+  MTLK_CFG_CHECK_ITEM_AND_CALL_VOID(master_cfg, tx_power_user_limit, MTLK_CORE_PDB_SET_INT,
+                                     (core, PARAM_DB_CORE_TX_POWER_USER_LIMIT, master_cfg->tx_power_user_limit));
+
   MTLK_CFG_CHECK_ITEM_AND_CALL(master_cfg, debug_tpc, _mtlk_core_set_debug_tpc,
                                 (core, master_cfg->debug_tpc), res);
 
@@ -9028,6 +9042,8 @@ _mtlk_core_get_11b_cfg (mtlk_handle_t hcore, const void* data, uint32 data_size)
 
   return res;
 }
+
+#include "core_tx_power.c"
 
 /* This line must be the last in this file */
 #include "core_ext.c"

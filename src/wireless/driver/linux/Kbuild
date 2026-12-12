@@ -16,7 +16,7 @@ mtlk-objs := core.o core_ab.o core_pdb.o\
    wpa.o mtlk_serializer_osdep.o mtlk_fast_mem.o \
    mib_osdep.o \
    progmodel.o log_osdep.o mtlk_df_linux.o mtlk_dfg_linux.o \
-   mtlk_sq_osdep.o mtlk_df_user.o mtlk_df_fw.o \
+   mtlk_sq_osdep.o mtlk_df_user.o mtlk_cfg80211.o mtlk_df_fw.o \
    mtlk_df_proc_impl.o \
    mtlk_df_user_tbl.o \
    mtlk_vap_manager.o \

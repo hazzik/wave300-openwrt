@@ -55,7 +55,7 @@ static int
 _mtlk_scan_sta_abilities_init(struct mtlk_scan *scan)
 {
   int res = MTLK_ERR_OK;
-  if (!mtlk_vap_is_ap(scan->vap_handle)) {
+  if (!mtlk_vap_is_slave_ap(scan->vap_handle)) {
     res = mtlk_abmgr_register_ability_set(mtlk_vap_get_abmgr(scan->vap_handle),
                                                _scan_abilities, ARRAY_SIZE(_scan_abilities));
 
@@ -71,7 +71,7 @@ _mtlk_scan_sta_abilities_init(struct mtlk_scan *scan)
 static void
 _mtlk_scan_sta_abilities_cleanup(struct mtlk_scan *scan)
 {
-  if (!mtlk_vap_is_ap(scan->vap_handle)) {
+  if (!mtlk_vap_is_slave_ap(scan->vap_handle)) {
     mtlk_abmgr_disable_ability_set(mtlk_vap_get_abmgr(scan->vap_handle),
                                     _scan_abilities, ARRAY_SIZE(_scan_abilities));
     mtlk_abmgr_unregister_ability_set(mtlk_vap_get_abmgr(scan->vap_handle),
@@ -104,7 +104,7 @@ _mtlk_scan_common_abilities_cleanup(struct mtlk_scan *scan)
 static void
 _mtlk_scan_abilities_set_idle(struct mtlk_scan *scan)
 {
-  if (!mtlk_vap_is_ap(scan->vap_handle)) {
+  if (!mtlk_vap_is_slave_ap(scan->vap_handle)) {
     mtlk_abmgr_disable_ability_set(mtlk_vap_get_abmgr(scan->vap_handle),
                                     _scan_abilities, ARRAY_SIZE(_scan_abilities));
     mtlk_abmgr_enable_ability_set(mtlk_vap_get_abmgr(scan->vap_handle),
@@ -115,7 +115,7 @@ _mtlk_scan_abilities_set_idle(struct mtlk_scan *scan)
 static void
 _mtlk_scan_abilities_set_active(struct mtlk_scan *scan)
 {
-  if (!mtlk_vap_is_ap(scan->vap_handle)) {
+  if (!mtlk_vap_is_slave_ap(scan->vap_handle)) {
     mtlk_abmgr_disable_ability_set(mtlk_vap_get_abmgr(scan->vap_handle),
                                    _scan_idle_abilities, ARRAY_SIZE(_scan_idle_abilities));
     mtlk_abmgr_enable_ability_set(mtlk_vap_get_abmgr(scan->vap_handle),

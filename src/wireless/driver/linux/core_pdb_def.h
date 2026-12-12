@@ -47,6 +47,7 @@ static const uint32  mtlk_core_initial_bonding_mode = ALTERNATE_LOWER;
 static const uint32  mtlk_core_initial_ui_rescan_exemption_time = 0; /* ms */
 static const uint32  mtlk_core_initial_channel = 0;
 static const uint32  mtlk_core_initial_power_selection = 0;
+static const uint32  mtlk_core_initial_tx_power_user_limit = 0;
 static const uint32  mtlk_core_initial_ra_protection = 1;
 static const uint32  mtlk_core_initial_force_ncb = 0;
 static const uint32  mtlk_core_initial_n_rate_bo = 0;
@@ -143,6 +144,7 @@ static const mtlk_pdb_initial_value mtlk_core_parameters[] =
   {PARAM_DB_CORE_CHANNEL_CFG,     PARAM_DB_TYPE_INT,    PARAM_DB_VALUE_FLAG_NO_FLAG,  sizeof(mtlk_core_initial_channel),   &mtlk_core_initial_channel},
   {PARAM_DB_CORE_CHANNEL_CUR,     PARAM_DB_TYPE_INT,    PARAM_DB_VALUE_FLAG_NO_FLAG,  sizeof(mtlk_core_initial_channel),   &mtlk_core_initial_channel},
   {PARAM_DB_CORE_POWER_SELECTION, PARAM_DB_TYPE_INT,    PARAM_DB_VALUE_FLAG_NO_FLAG,  sizeof(mtlk_core_initial_power_selection),   &mtlk_core_initial_power_selection},
+  {PARAM_DB_CORE_TX_POWER_USER_LIMIT, PARAM_DB_TYPE_INT, PARAM_DB_VALUE_FLAG_NO_FLAG, sizeof(mtlk_core_initial_tx_power_user_limit), &mtlk_core_initial_tx_power_user_limit},
   {PARAM_DB_CORE_RA_PROTECTION,   PARAM_DB_TYPE_INT,    PARAM_DB_VALUE_FLAG_NO_FLAG,  sizeof(mtlk_core_initial_ra_protection),   &mtlk_core_initial_ra_protection},
   {PARAM_DB_CORE_FORCE_NCB,       PARAM_DB_TYPE_INT,    PARAM_DB_VALUE_FLAG_NO_FLAG,  sizeof(mtlk_core_initial_force_ncb),   &mtlk_core_initial_force_ncb},
   {PARAM_DB_CORE_N_RATE_BO_QAM16,     PARAM_DB_TYPE_INT,    PARAM_DB_VALUE_FLAG_NO_FLAG,  sizeof(mtlk_core_initial_n_rate_bo),   &mtlk_core_initial_n_rate_bo},

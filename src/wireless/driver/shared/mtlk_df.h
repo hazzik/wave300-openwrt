@@ -169,6 +169,19 @@ mtlk_df_ui_notify_scan_complete(mtlk_df_t *df);
 
 typedef enum
 {
+  MTLK_DF_DFS_CAC_STARTED,   /* the firmware started the radar check on the channel */
+  MTLK_DF_DFS_CAC_ENDED,     /* MC_MAN_DFS_END_IND */
+  MTLK_DF_DFS_RADAR,         /* radar on the current channel, a channel switch follows */
+  MTLK_DF_DFS_CH_SWITCHED    /* the AP moved to another channel */
+} mtlk_df_dfs_event_e;
+
+/* sec_offset: 1 = secondary channel above, -1 = below, 0 = none */
+void __MTLK_IFUNC
+mtlk_df_ui_notify_dfs_event(mtlk_df_t *df, mtlk_df_dfs_event_e event,
+                            uint16 channel, int8 sec_offset);
+
+typedef enum
+{
   MIC_FAIL_PAIRWISE = 0,
   MIC_FAIL_GROUP
 } mtlk_df_ui_mic_fail_type_t;

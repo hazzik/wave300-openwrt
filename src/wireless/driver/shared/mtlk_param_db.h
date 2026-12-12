@@ -60,6 +60,7 @@ typedef enum {
   PARAM_DB_CORE_CHANNEL_CFG,               /*!< Core parameter configured channel */
   PARAM_DB_CORE_CHANNEL_CUR,               /*!< Core parameter current channel*/
   PARAM_DB_CORE_POWER_SELECTION,   /*!< Core parameter  */
+  PARAM_DB_CORE_TX_POWER_USER_LIMIT, /*!< Core parameter - transmit power limit in dBm, 0 = none */
   PARAM_DB_CORE_RA_PROTECTION,   /*!< Core parameter  */
   PARAM_DB_CORE_FORCE_NCB,   /*!< Core parameter  */
   PARAM_DB_CORE_N_RATE_BO_QAM16,
