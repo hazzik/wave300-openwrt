@@ -19,6 +19,8 @@ define KernelPackage/ltq-wave300
   FILES:= \
 	$(PKG_BUILD_DIR)/builds/openwrt/tools/mtlkroot/mtlkroot.ko \
 	$(PKG_BUILD_DIR)/builds/openwrt/wireless/driver/mtlk.ko
+  AUTOLOAD:=$(call AutoProbe,mtlkroot mtlk)
+  MODPARAMS.mtlk:=ap=1
 endef
 
 # The image builds kmod-cfg80211. A DEPENDS on it would make every driver
