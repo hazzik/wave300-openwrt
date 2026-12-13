@@ -5774,6 +5774,7 @@ mtlk_df_do_debug_assert_write (struct file *file, const char *buf,
   mtlk_clpb_t *clpb = NULL;
   int          arg_num;
   int          arg_assert_type;
+  int          mips_assert_type;
 
   if (count > MAX_PROC_STR_LEN) {
     goto end;
@@ -5797,7 +5798,19 @@ mtlk_df_do_debug_assert_write (struct file *file, const char *buf,
     }
   }
 
-  switch (arg_assert_type)
+  switch (arg_assert_type) {
+  case MTLK_CORE_UI_ASSERT_TYPE_FW_UMIPS_RCVRY:
+    mips_assert_type = MTLK_CORE_UI_ASSERT_TYPE_FW_UMIPS;
+    break;
+  case MTLK_CORE_UI_ASSERT_TYPE_FW_LMIPS_RCVRY:
+    mips_assert_type = MTLK_CORE_UI_ASSERT_TYPE_FW_LMIPS;
+    break;
+  default:
+    mips_assert_type = arg_assert_type;
+    break;
+  }
+
+  switch (mips_assert_type)
   {
   case MTLK_CORE_UI_ASSERT_TYPE_FW_LMIPS:
     /* Check whether the LMIPS has already been asserted. If so - doesn't call the Core */
@@ -5827,7 +5840,7 @@ mtlk_df_do_debug_assert_write (struct file *file, const char *buf,
     goto end;
   }
 
-  switch (arg_assert_type)
+  switch (mips_assert_type)
   {
   case MTLK_CORE_UI_ASSERT_TYPE_FW_LMIPS:
     /* Wait for LMIPS to detect ASSERTION */

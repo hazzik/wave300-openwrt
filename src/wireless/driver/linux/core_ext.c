@@ -4813,11 +4813,17 @@ _mtlk_core_set_mac_assert(mtlk_handle_t hcore, const void* data, uint32 data_siz
   switch (assert_type) {
     case MTLK_CORE_UI_ASSERT_TYPE_FW_LMIPS:
     case MTLK_CORE_UI_ASSERT_TYPE_FW_UMIPS:
+    case MTLK_CORE_UI_ASSERT_TYPE_FW_LMIPS_RCVRY:
+    case MTLK_CORE_UI_ASSERT_TYPE_FW_UMIPS_RCVRY:
      {
       uint32 mips_no;
-      mips_no = (assert_type == MTLK_CORE_UI_ASSERT_TYPE_FW_UMIPS)?UMIPS:LMIPS;
+      mips_no = (assert_type == MTLK_CORE_UI_ASSERT_TYPE_FW_UMIPS ||
+                 assert_type == MTLK_CORE_UI_ASSERT_TYPE_FW_UMIPS_RCVRY) ? UMIPS : LMIPS;
 
-      rcvry_set_forced_type(mtlk_vap_get_rcvry(nic->vap_handle), MTLK_CORE_UI_RCVRY_TYPE_NONE);
+      if (assert_type == MTLK_CORE_UI_ASSERT_TYPE_FW_UMIPS ||
+          assert_type == MTLK_CORE_UI_ASSERT_TYPE_FW_LMIPS) {
+        rcvry_set_forced_type(mtlk_vap_get_rcvry(nic->vap_handle), MTLK_CORE_UI_RCVRY_TYPE_NONE);
+      }
 
       res = mtlk_vap_get_hw_vft(nic->vap_handle)->set_prop(nic->vap_handle, MTLK_HW_DBG_ASSERT_FW, &mips_no, sizeof(mips_no));
       if (res != MTLK_ERR_OK) {
