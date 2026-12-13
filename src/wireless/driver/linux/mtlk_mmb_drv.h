@@ -40,6 +40,7 @@ typedef struct _mtlk_mmb_drv_t mtlk_mmb_drv_t;
 
 extern int bb_cpu_ddr_mb_number;
 extern int radar_test;
+extern int fw_recovery;
 
 /**************************************************************
  *  Export global interfaces                                  *

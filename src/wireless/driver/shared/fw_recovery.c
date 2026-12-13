@@ -494,6 +494,14 @@ _rcvry_init (_rcvry_t *rcvry, mtlk_vap_manager_t *vap_manager, mtlk_wss_t *paren
   rcvry->cfg.complete_rcvry = 0;
   rcvry->cfg.fail_time_interval = 60 * MTLK_OSAL_MSEC_IN_SEC;
   rcvry->cfg.fw_dump = 1;
+  {
+    extern int fw_recovery;
+    if (!fw_recovery) {
+      rcvry->cfg.fast_rcvry_num = 0;
+      rcvry->cfg.full_rcvry_num = 0;
+      rcvry->cfg.fw_dump = 0;
+    }
+  }
 
   /* Init internals variables */
   rcvry->signature = RCVRY_SIGN;
