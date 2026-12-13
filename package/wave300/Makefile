@@ -15,9 +15,17 @@ define KernelPackage/ltq-wave300
   SUBMENU:=Wireless Drivers
   TITLE:=Lantiq WAVE300 driver
   DEPENDS:=@TARGET_lantiq @PCI_SUPPORT +ltq-wave300-firmware
+  EXTRA_DEPENDS:=kmod-cfg80211 (=$(LINUX_VERSION).$(subst -,-r,$(shell cat $(PKG_INFO_DIR)/kmod-cfg80211.version)))
   FILES:= \
 	$(PKG_BUILD_DIR)/builds/openwrt/tools/mtlkroot/mtlkroot.ko \
 	$(PKG_BUILD_DIR)/builds/openwrt/wireless/driver/mtlk.ko
+endef
+
+# The image builds kmod-cfg80211. A DEPENDS on it would make every driver
+# build compile mac80211 again, so the driver takes the version and the
+# modules of the image's kmod-cfg80211 instead.
+define Package/kmod-ltq-wave300/extra_provides
+	cat $(PKG_INFO_DIR)/kmod-cfg80211.provides;
 endef
 
 define KernelPackage/ltq-wave300/description
@@ -29,16 +37,41 @@ define Build/Prepare/rflib
 		$(CP) $(STAGING_DIR)/wave300-rflib $(PKG_BUILD_DIR)/wireless/driver/rflib
 endef
 
+# Each image build stages the backports headers again with new file times.
+# rsync keeps the times of the headers whose content did not change, so the
+# driver does not compile every object again. mac80211's own wpa.h stays
+# out: it would take the place of the driver's wpa.h.
+BACKPORTS_INC:=$(PKG_BUILD_DIR)/builds/backports
+
+define Build/Prepare/backports
+	rsync -rc --mkpath --delete --exclude=/mac80211/wpa.h \
+		$(STAGING_DIR)/usr/include/mac80211 \
+		$(STAGING_DIR)/usr/include/mac80211-backport \
+		$(BACKPORTS_INC)/
+endef
+
+# The flags with which OpenWrt builds mt76 against backports
+NOSTDINC_FLAGS:= \
+	$(KERNEL_NOSTDINC_FLAGS) \
+	-I$(BACKPORTS_INC)/mac80211-backport/uapi \
+	-I$(BACKPORTS_INC)/mac80211-backport \
+	-I$(BACKPORTS_INC)/mac80211/uapi \
+	-I$(BACKPORTS_INC)/mac80211 \
+	-include backport/autoconf.h \
+	-include backport/backport.h
+
 ifdef USE_SOURCE_DIR
 define Build/Prepare
 	$(Build/Prepare/Default)
 	$(Build/Prepare/rflib)
+	$(Build/Prepare/backports)
 endef
 else
 define Build/Prepare
 	mkdir -p $(PKG_BUILD_DIR)
 	$(CP) $(WAVE300_ROOT)/src/. $(PKG_BUILD_DIR)
 	$(Build/Prepare/rflib)
+	$(Build/Prepare/backports)
 endef
 endif
 
@@ -48,7 +81,9 @@ endef
 define Build/Compile
 	cd $(PKG_BUILD_DIR) && \
 	export TARGET_CROSS="$(TARGET_CROSS)" LINUX_KARCH="$(LINUX_KARCH)" \
-		KERNEL_DIR="$(LINUX_DIR)" APP_TOOLCHAIN_DIR="$(TOOLCHAIN_DIR)" && \
+		KERNEL_DIR="$(LINUX_DIR)" APP_TOOLCHAIN_DIR="$(TOOLCHAIN_DIR)" \
+		KERNEL_MAKE_EXT_PARAMS='NOSTDINC_FLAGS="$(NOSTDINC_FLAGS)"' \
+		KBUILD_EXTRA_SYMBOLS="$(PKG_SYMVERS_DIR)/mac80211.symvers" && \
 	{ [ -f .config ] || $(MAKE) defconfig MINICONFIG=support/openwrt.config; } && \
 	$(MAKE)
 endef

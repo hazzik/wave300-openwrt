@@ -9,18 +9,33 @@ ARG OPENWRT_MIRROR=https://downloads.openwrt.org
 ARG OPENWRT_VERSION=25.12.6
 ARG SUBTARGET
 ARG SDK_SHA256
+
 RUN wget -q -O /tmp/sdk.tar.zst \
       "$OPENWRT_MIRROR/releases/$OPENWRT_VERSION/targets/lantiq/$SUBTARGET/openwrt-sdk-$OPENWRT_VERSION-lantiq-${SUBTARGET}_gcc-14.3.0_musl.Linux-x86_64.tar.zst" \
     && echo "$SDK_SHA256  /tmp/sdk.tar.zst" | sha256sum -c - \
     && mkdir /sdk \
     && tar --zstd -xf /tmp/sdk.tar.zst -C /sdk --strip-components=1 \
     && rm /tmp/sdk.tar.zst
+
 RUN cd /sdk \
     && printf '%s\n' \
         '# CONFIG_ALL is not set' \
         '# CONFIG_ALL_KMODS is not set' \
         '# CONFIG_ALL_NONSHARED is not set' > .config \
+    && ./scripts/feeds update base \
+    && ./scripts/feeds install kmod-cfg80211 \
     && make defconfig
+
+# cfg80211 for the driver: OpenWrt's mac80211 package builds kmod-cfg80211
+# from backports. The SDK's Config-build.in selects every module of that
+# package, so the command line turns them off except kmod-cfg80211 and
+# kmod-mac80211: with both, cfg80211.ko is the same as the release's.
+# make -j fails without V=s ("read jobs pipe: Bad file descriptor").
+RUN cd /sdk \
+    && make -j$(nproc) V=s package/mac80211/compile NO_DEPS=1 \
+        $(sed -n 's/^package-\$(CONFIG_PACKAGE_\(kmod-[^)]*\)) += feeds\/base\/mac80211$/CONFIG_PACKAGE_\1=/p' tmp/.packagedeps \
+          | grep -vE '^CONFIG_PACKAGE_kmod-(cfg|mac)80211=$') \
+    && rm -rf dl/*
 
 ENV SUBTARGET=$SUBTARGET WAVE300_ROOT=/repo
 WORKDIR /sdk
