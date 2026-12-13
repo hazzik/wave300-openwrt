@@ -180,6 +180,10 @@ if logger_preprocessing_enabled && \
 
   # DEPS already contains name of file being compiled, so we just need 
   # to run logprep for each file in list
+  # Run logprep.pl one at a time: it rewrites the shared log databases and
+  # header files
+  (
+  flock 9
   for file in $DEPS; do
     TIMESTAMP_FILE=$abs_builddir/`echo $file | sed -e"s|$TOP_SRCDIR|./.logprep_ts/|g"`.logprep_ts
     if test ! -e $TIMESTAMP_FILE -o $file -nt $TIMESTAMP_FILE; then
@@ -205,6 +209,7 @@ if logger_preprocessing_enabled && \
       mkdir -p `dirname $TIMESTAMP_FILE` && touch $TIMESTAMP_FILE
     fi
   done
+  ) 9>$abs_builddir/.logprep.lock || exit $?
 
 fi;
 
