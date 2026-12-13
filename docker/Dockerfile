@@ -9,6 +9,7 @@ ARG OPENWRT_MIRROR=https://downloads.openwrt.org
 ARG OPENWRT_VERSION=25.12.6
 ARG SUBTARGET
 ARG SDK_SHA256
+ARG IMAGEBUILDER_SHA256
 
 RUN wget -q -O /tmp/sdk.tar.zst \
       "$OPENWRT_MIRROR/releases/$OPENWRT_VERSION/targets/lantiq/$SUBTARGET/openwrt-sdk-$OPENWRT_VERSION-lantiq-${SUBTARGET}_gcc-14.3.0_musl.Linux-x86_64.tar.zst" \
@@ -16,6 +17,12 @@ RUN wget -q -O /tmp/sdk.tar.zst \
     && mkdir /sdk \
     && tar --zstd -xf /tmp/sdk.tar.zst -C /sdk --strip-components=1 \
     && rm /tmp/sdk.tar.zst
+RUN wget -q -O /tmp/imagebuilder.tar.zst \
+      "$OPENWRT_MIRROR/releases/$OPENWRT_VERSION/targets/lantiq/$SUBTARGET/openwrt-imagebuilder-$OPENWRT_VERSION-lantiq-$SUBTARGET.Linux-x86_64.tar.zst" \
+    && echo "$IMAGEBUILDER_SHA256  /tmp/imagebuilder.tar.zst" | sha256sum -c - \
+    && mkdir /imagebuilder \
+    && tar --zstd -xf /tmp/imagebuilder.tar.zst -C /imagebuilder --strip-components=1 \
+    && rm /tmp/imagebuilder.tar.zst
 
 RUN cd /sdk \
     && printf '%s\n' \
@@ -52,5 +59,5 @@ RUN --mount=type=bind,from=package,source=wave300-vendor,target=package/wave300/
         package/wave300-firmware/compile \
         CONFIG_PACKAGE_ltq-wave300-firmware=m
 
-COPY build-package.sh /usr/local/bin/
-CMD ["build-package.sh"]
+COPY build.sh /usr/local/bin/
+CMD ["build.sh"]
