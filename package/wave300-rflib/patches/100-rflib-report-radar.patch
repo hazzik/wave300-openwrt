@@ -1,0 +1,16 @@
+rflib: report radar to cfg80211
+
+mtlk_dot11h_initiate_channel_switch tells the driver about radar on the
+master AP, so cfg80211 and hostapd learn about it (mtlk_core_on_radar_detected
+in core_ext.c).
+
+--- a/wireless/driver/rflib/shared/mtlk_dfs.c
++++ b/wireless/driver/rflib/shared/mtlk_dfs.c
+@@ -455,6 +455,7 @@
+         mtlk_osal_lock_release(&obj->lock);
+         return;
+       }
++      mtlk_core_on_radar_detected(obj->vap_handle);
+     }
+ 
+     obj->status = MTLK_DOT11H_IN_PROCESS;

@@ -720,6 +720,8 @@ int __MTLK_IFUNC mtlk_core_on_channel_switch_done(mtlk_vap_handle_t vap_handle,
                                                   uint8             secondary_channel_offset,
                                                   uint16            reason);
 
+void __MTLK_IFUNC mtlk_core_on_radar_detected(mtlk_vap_handle_t vap_handle);
+
 BOOL __MTLK_IFUNC mtlk_core_is_connected(mtlk_core_t *core);
 BOOL __MTLK_IFUNC mtlk_core_is_halted(mtlk_core_t *core);
 BOOL __MTLK_IFUNC mtlk_core_is_start_done(mtlk_core_t *core);

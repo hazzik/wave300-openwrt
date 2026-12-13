@@ -7274,6 +7274,12 @@ int __MTLK_IFUNC mtlk_core_on_channel_switch_done(mtlk_vap_handle_t vap_handle,
                               sizeof(mtlk_channel_switched_event_t));
 }
 
+void __MTLK_IFUNC mtlk_core_on_radar_detected(mtlk_vap_handle_t vap_handle)
+{
+  mtlk_df_ui_notify_dfs_event(mtlk_vap_get_df(vap_handle), MTLK_DF_DFS_RADAR,
+                              (uint16)mtlk_pdb_get_int(mtlk_vap_get_param_db(vap_handle), PARAM_DB_CORE_CHANNEL_CUR), 0);
+}
+
 
 int __MTLK_IFUNC
 mtlk_core_wds_on_beacon (mtlk_core_t *core, IEEE_ADDR *addr)

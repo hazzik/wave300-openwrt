@@ -32,9 +32,11 @@ define KernelPackage/ltq-wave300/description
   Driver for the Lantiq WAVE300 802.11a/b/g/n PCI card.
 endef
 
+# rsync rewrites only the files whose content differs from the staged rflib.
+# The build regenerates Makefile.in.
 define Build/Prepare/rflib
-	[ -f $(PKG_BUILD_DIR)/wireless/driver/rflib/Makefile.am ] || \
-		$(CP) $(STAGING_DIR)/wave300-rflib $(PKG_BUILD_DIR)/wireless/driver/rflib
+	rsync -rc --exclude=Makefile.in $(STAGING_DIR)/wave300-rflib/ \
+		$(PKG_BUILD_DIR)/wireless/driver/rflib/
 endef
 
 # Each image build stages the backports headers again with new file times.
