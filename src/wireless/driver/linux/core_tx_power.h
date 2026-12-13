@@ -5,6 +5,8 @@
 #ifndef __CORE_TX_POWER_H__
 #define __CORE_TX_POWER_H__
 
+#include "mtlk_eeprom.h"
+
 static void _mtlk_core_apply_tx_power_user_limit (mtlk_core_t *core);
 
 #endif /* __CORE_TX_POWER_H__ */

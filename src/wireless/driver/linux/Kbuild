@@ -72,7 +72,8 @@ EXTRA_CFLAGS += -I$(abs_driver_shared_srcdir)       \
                 -I$(abs_tools_shared_srcdir)        \
                 -I$(abs_tools_srcdir)/mtidl         \
                 -I$(abs_root_driver_shared_srcdir)  \
-                -I$(abs_root_driver_linux_srcdir)
+                -I$(abs_root_driver_linux_srcdir)   \
+                -I$(abs_driver_rflib_shared_srcdir)
 
 $(warning EXTRA_CFLAGS = $(EXTRA_CFLAGS))
 
