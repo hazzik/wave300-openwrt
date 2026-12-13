@@ -181,8 +181,10 @@ mtlk_df_proc_node_delete(mtlk_df_proc_fs_node_t* proc_node)
   }
 
   if (NULL != proc_node->parent) {
-    /* it's not root node - remove Proc_Fs entry */
-    remove_proc_entry(proc_node->name, proc_node->parent->dir);
+    /* it's not root node - remove Proc_Fs entry. Remove it by pointer:
+       a card node's name is the net_device name, which changes when the
+       interface is renamed (OpenWrt renames wlan0 to phy1-ap0). */
+    proc_remove(proc_node->dir);
   }
 
   if (NULL == proc_node->parent) {
