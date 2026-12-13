@@ -1,0 +1,26 @@
+rflib: take the bonding of the lowest-timeout channel from the table
+
+Take the bonding of the lowest-timeout channel from the channel table.
+aocs_select_channel kept the bonding of the old channel when radar had
+blocked every channel and it picked the channel whose block ends first.
+
+--- a/wireless/driver/rflib/shared/mtlk_aocs.c
++++ b/wireless/driver/rflib/shared/mtlk_aocs.c
+@@ -3733,8 +3733,15 @@
+       if (result == MTLK_ERR_AOCS_FAILED) {
+         aocs_get_loweset_timeout_channel(aocs, &channel_data->channel);
+         if (channel_data->channel) {
+-          /* Restore bonding configuration */
+-          channel_data->bonding = aocs->bonding;
++          /* Take the bonding of the chosen channel from the channel table */
++          mtlk_aocs_table_entry_t *entry =
++            aocs_find_channel_table(aocs, channel_data->channel, 0, NULL);
++          if (entry == NULL) {
++            ELOG_D("Channel %d is not in the channel table", channel_data->channel);
++            result = MTLK_ERR_AOCS_FAILED;
++            break;
++          }
++          channel_data->bonding = entry->bonding;
+           channel_data->criteria = CHC_LOWEST_TIMEOUT;
+           result = MTLK_ERR_OK;
+         } else {
