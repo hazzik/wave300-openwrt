@@ -1635,6 +1635,12 @@ _mtlk_core_notify_ap_of_station_connection(struct nic       *nic,
                                          see WAVE400_SW-194 for more details.
                                          AV TODO: Remove legacy flag from Coex. if no problem will be detected on QA */
 
+  if (rsnie_id && rsnie[1] + 2 > sizeof(rsn_ie->au8RsnIe)) {
+    /* The length byte claims more than the buffer holds */
+    WLOG_YD("Station %Y: RSN IE of %d bytes is too long, not reported", addr->au8Addr, rsnie[1] + 2);
+    rsnie_id = 0;
+  }
+
   if (rsnie_id) {
     mtlk_df_ui_notify_secure_node_connect(
         mtlk_vap_get_df(nic->vap_handle),
