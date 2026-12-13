@@ -49,14 +49,14 @@ mtlk_aux_print_hex (const void *buf, unsigned int l)
   for (i = 0; i < l/16; i++) {
     LOG_BUFFER("%04x:  ", 16*i);
     for (j = 0; j < 16; j++)
-      LOG_BUFFER("%02x %s", *cp++, j== 7 ? " " : "");
-    LOG_BUFFER("\n");
+      pr_cont("%02x %s", *cp++, j== 7 ? " " : "");
+    pr_cont("\n");
   }
   if (l & 0x0f) {
     LOG_BUFFER("%04x:  ", 16*i);
     for (j = 0; j < (l&0x0f); j++)
-      LOG_BUFFER("%02x %s", *cp++, j== 7 ? " " : "");
-    LOG_BUFFER("\n");
+      pr_cont("%02x %s", *cp++, j== 7 ? " " : "");
+    pr_cont("\n");
   }
 }
 #endif
