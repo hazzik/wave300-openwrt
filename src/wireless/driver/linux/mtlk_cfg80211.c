@@ -1362,6 +1362,9 @@ static const struct mtlk_board_addr mtlk_board_addrs[] = {
   /* eth0 = base, DSL +1, ath9k +2 (OpenWrt: vr9_tplink_tdw89x0.dtsi,
      vr9_tplink_tdw8980.dts) */
   { "tplink,tdw8980", "boardconfig", 0xf100, 3 },
+  /* eth0 = base, DSL +1, MediaTek 5 GHz +2 (OpenWrt: vr9_tplink_vr200.dtsi) */
+  { "tplink,vr200", "romfile", 0xf100, 3 },
+  { "tplink,vr200v", "romfile", 0xf100, 3 },
 };
 
 static bool mtlk_cfg_board_addr(u8 *addr)
