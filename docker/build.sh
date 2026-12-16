@@ -9,10 +9,10 @@ make package/wave300/compile V=s CONFIG_PACKAGE_kmod-ltq-wave300=m \
   CONFIG_PACKAGE_ltq-wave300-firmware=m
 
 mkdir -p "$BIN"
-rm -f "$BIN"/*ltq-wave300*.apk
-find bin -name '*ltq-wave300*.apk' -exec cp {} "$BIN/" \;
+rm -f "$BIN"/*ltq-wave300*.[ai]pk
+find bin -name '*ltq-wave300*.[ai]pk' -exec cp {} "$BIN/" \;
 
-cp "$BIN"/*ltq-wave300*.apk /imagebuilder/packages/
+cp "$BIN"/*ltq-wave300*.[ai]pk /imagebuilder/packages/
 for profile in $PROFILES; do
   make -C /imagebuilder image PROFILE="$profile" PACKAGES="$PACKAGES" BIN_DIR="$BIN"
 done
