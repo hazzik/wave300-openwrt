@@ -5,24 +5,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       make patch perl python3 python3-setuptools rsync unzip wget zstd \
     && rm -rf /var/lib/apt/lists/*
 
-ARG OPENWRT_MIRROR=https://downloads.openwrt.org
-ARG OPENWRT_VERSION=25.12.6
+ARG DOWNLOAD_URL
 ARG SUBTARGET
-ARG SDK_SHA256
-ARG IMAGEBUILDER_SHA256
 
-RUN wget -q -O /tmp/sdk.tar.zst \
-      "$OPENWRT_MIRROR/releases/$OPENWRT_VERSION/targets/lantiq/$SUBTARGET/openwrt-sdk-$OPENWRT_VERSION-lantiq-${SUBTARGET}_gcc-14.3.0_musl.Linux-x86_64.tar.zst" \
-    && echo "$SDK_SHA256  /tmp/sdk.tar.zst" | sha256sum -c - \
+# Take the file names of the SDK and the ImageBuilder from the release's
+# sha256sums, and check each download against its hash there. The SDK's name
+# holds the gcc version. Docker runs the steps after this COPY again when the
+# file's content changes.
+COPY --from=sums sha256sums /tmp/sha256sums
+RUN cd /tmp \
+    && f=$(grep -o 'openwrt-sdk-.*\.tar\.zst$' sha256sums) \
+    && wget -q "$DOWNLOAD_URL/$f" \
+    && grep " \*$f\$" sha256sums | sha256sum -c - \
     && mkdir /sdk \
-    && tar --zstd -xf /tmp/sdk.tar.zst -C /sdk --strip-components=1 \
-    && rm /tmp/sdk.tar.zst
-RUN wget -q -O /tmp/imagebuilder.tar.zst \
-      "$OPENWRT_MIRROR/releases/$OPENWRT_VERSION/targets/lantiq/$SUBTARGET/openwrt-imagebuilder-$OPENWRT_VERSION-lantiq-$SUBTARGET.Linux-x86_64.tar.zst" \
-    && echo "$IMAGEBUILDER_SHA256  /tmp/imagebuilder.tar.zst" | sha256sum -c - \
-    && mkdir /imagebuilder \
-    && tar --zstd -xf /tmp/imagebuilder.tar.zst -C /imagebuilder --strip-components=1 \
-    && rm /tmp/imagebuilder.tar.zst
+    && tar --zstd -xf "$f" -C /sdk --strip-components=1 \
+    && rm "$f"
 
 RUN cd /sdk \
     && printf '%s\n' \
@@ -58,6 +55,14 @@ RUN --mount=type=bind,from=package,source=wave300-vendor,target=package/wave300/
         package/wave300-rflib/compile \
         package/wave300-firmware/compile \
         CONFIG_PACKAGE_ltq-wave300-firmware=m
+
+RUN cd /tmp \
+    && f=$(grep -o 'openwrt-imagebuilder-.*\.tar\.zst$' sha256sums) \
+    && wget -q "$DOWNLOAD_URL/$f" \
+    && grep " \*$f\$" sha256sums | sha256sum -c - \
+    && mkdir /imagebuilder \
+    && tar --zstd -xf "$f" -C /imagebuilder --strip-components=1 \
+    && rm "$f" sha256sums
 
 # Temporary: OpenWrt's fix 2781973f ("imagebuilder: fix parsing ABI for apk
 # packages"), not in the 25.12.6 ImageBuilder. Package lists whose packages

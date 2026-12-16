@@ -4,3 +4,6 @@
 
 # output of build.sh
 /bin/
+
+# build.sh keeps the sha256sums of each OpenWrt release and subtarget here
+/.cache/
