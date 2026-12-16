@@ -54,15 +54,24 @@ define Build/Prepare/backports
 		$(BACKPORTS_INC)/
 endef
 
-# The flags with which OpenWrt builds mt76 against backports
+# The version of cfg80211 from backports, for example 6.18.55-2, as
+# KERNEL_VERSION() computes it: the driver's cfg80211 ops depend on it.
+# $(PKG_INFO_DIR)/kmod-cfg80211.version exists once kmod-cfg80211 is built.
+CFG80211_VERSION:=$(subst ., ,$(firstword $(subst -, ,$(shell cat $(PKG_INFO_DIR)/kmod-cfg80211.version 2>/dev/null))))
+CFG80211_VERSION_CODE:=$(if $(word 3,$(CFG80211_VERSION)),$(shell echo $$(( $(word 1,$(CFG80211_VERSION)) * 65536 + $(word 2,$(CFG80211_VERSION)) * 256 + $(word 3,$(CFG80211_VERSION)) ))))
+
+# The flags with which OpenWrt builds mt76 against backports, with
+# mac80211-backport before mac80211-backport/uapi. In the other order, Linux
+# 6.6's net/genetlink.h does not get the kernel's GENL_NAMSIZ and GENL_HDRLEN.
 NOSTDINC_FLAGS:= \
 	$(KERNEL_NOSTDINC_FLAGS) \
-	-I$(BACKPORTS_INC)/mac80211-backport/uapi \
 	-I$(BACKPORTS_INC)/mac80211-backport \
+	-I$(BACKPORTS_INC)/mac80211-backport/uapi \
 	-I$(BACKPORTS_INC)/mac80211/uapi \
 	-I$(BACKPORTS_INC)/mac80211 \
 	-include backport/autoconf.h \
-	-include backport/backport.h
+	-include backport/backport.h \
+	$(if $(CFG80211_VERSION_CODE),-DMTLK_CFG80211_VERSION=$(CFG80211_VERSION_CODE))
 
 ifdef USE_SOURCE_DIR
 define Build/Prepare

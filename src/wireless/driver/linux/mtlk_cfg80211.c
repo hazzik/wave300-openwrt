@@ -26,6 +26,7 @@
 #include <linux/spinlock.h>
 #include <linux/workqueue.h>
 #include <linux/unaligned.h>
+#include <linux/version.h>
 #include <net/cfg80211.h>
 
 #include "mhi_umi.h"
@@ -36,6 +37,13 @@
 
 #define LOG_LOCAL_GID   GID_MTLK_CFG80211
 #define LOG_LOCAL_FID   1
+
+/* The package Makefile passes the version of cfg80211 from backports,
+   whose headers carry no version. Without that define, the driver takes the
+   kernel's own cfg80211 version. */
+#ifndef MTLK_CFG80211_VERSION
+#define MTLK_CFG80211_VERSION LINUX_VERSION_CODE
+#endif
 
 #define MTLK_CFG_RSN_EID    48
 #define MTLK_CFG_VENDOR_EID 221
@@ -355,8 +363,10 @@ static int mtlk_cfg_change_virtual_intf(struct wiphy *wiphy, struct net_device *
    starts (_mtlk_core_apply_tx_power_user_limit), so a change takes effect
    at the next start_ap. */
 static int mtlk_cfg_set_tx_power(struct wiphy *wiphy, struct wireless_dev *wdev,
-                                 int radio_idx, enum nl80211_tx_power_setting type,
-                                 int mbm)
+#if MTLK_CFG80211_VERSION >= KERNEL_VERSION(6, 17, 0)
+                                 int radio_idx,
+#endif
+                                 enum nl80211_tx_power_setting type, int mbm)
 {
   struct mtlk_cfg80211 *cfg = wiphy_to_cfg(wiphy);
   int res;
@@ -785,7 +795,11 @@ static int mtlk_cfg_set_mac_acl(struct wiphy *wiphy, struct net_device *dev,
   return mtlk_cfg_apply_acl(ndev_to_vif(dev), acl);
 }
 
-static int mtlk_cfg_set_wiphy_params(struct wiphy *wiphy, int radio_idx, u32 changed)
+static int mtlk_cfg_set_wiphy_params(struct wiphy *wiphy,
+#if MTLK_CFG80211_VERSION >= KERNEL_VERSION(6, 17, 0)
+                                     int radio_idx,
+#endif
+                                     u32 changed)
 {
   struct mtlk_cfg80211 *cfg = wiphy_to_cfg(wiphy);
   int res;
@@ -893,7 +907,13 @@ static int mtlk_cfg_set_bitrate_mask(struct wiphy *wiphy, struct net_device *dev
 }
 
 static int mtlk_cfg_get_tx_power(struct wiphy *wiphy, struct wireless_dev *wdev,
-                                 int radio_idx, unsigned int link_id, int *dbm)
+#if MTLK_CFG80211_VERSION >= KERNEL_VERSION(6, 17, 0)
+                                 int radio_idx,
+#endif
+#if MTLK_CFG80211_VERSION >= KERNEL_VERSION(6, 14, 0)
+                                 unsigned int link_id,
+#endif
+                                 int *dbm)
 {
   struct mtlk_cfg80211 *cfg = wiphy_to_cfg(wiphy);
   s32 value;
@@ -1331,7 +1351,9 @@ mtlk_cfg80211_create(struct _mtlk_df_user_t *df_user, struct net_device *ndev,
   /* The driver disconnects inactive stations itself (stadb.c), so hostapd
      passes ap_max_inactivity in start_ap and does not poll stations. */
   wiphy->features       |= NL80211_FEATURE_INACTIVITY_TIMER;
+#if MTLK_CFG80211_VERSION >= KERNEL_VERSION(6, 18, 0)
   wiphy->bss_param_support = WIPHY_BSS_PARAM_AP_ISOLATE;
+#endif
   /* The core always scans for every SSID; one SSID lets nl80211 accept the
      wildcard SSID that `iw scan` sends. */
   wiphy->max_scan_ssids  = 1;
