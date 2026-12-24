@@ -64,16 +64,5 @@ RUN cd /tmp \
     && tar --zstd -xf "$f" -C /imagebuilder --strip-components=1 \
     && rm "$f" sha256sums
 
-# Temporary: OpenWrt's fix 2781973f ("imagebuilder: fix parsing ABI for apk
-# packages"), not in the 25.12.6 ImageBuilder. Package lists whose packages
-# carry several tags make it fail with "openwrt:section (no such package)".
-# Remove it once OpenWrt rebuilds the lists with its revert 2fa1fee6, which
-# drops the extra tags.
-RUN f=/imagebuilder/Makefile; \
-    if grep -q "grep openwrt:abiversion | awk" $f; then \
-      sed -i 's#grep openwrt:abiversion | awk -F= '\''{print $$2; exit}'\''#tr '\'' '\'' '\''\\n'\'' | grep '\''^openwrt:abiversion='\'' | cut -d= -f2#' $f \
-      && grep -q "cut -d= -f2" $f; \
-    fi
-
 COPY build.sh /usr/local/bin/
 CMD ["build.sh"]

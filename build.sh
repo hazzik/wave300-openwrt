@@ -18,7 +18,7 @@ case $SUBTARGET in
     exit 1 ;;
 esac
 
-VERSION=25.12.6
+VERSION=25.12.7
 case $VERSION in
   snapshot) RELEASE=snapshots ;;
   *) RELEASE=releases/$VERSION ;;

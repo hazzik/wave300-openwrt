@@ -75,7 +75,7 @@ Tested and working on a TD-W9980 v1 with OpenWrt 25.12.6:
 
 GitHub Actions runs `build.sh` for each push and pull request. Download the artifact `wave300-<subtarget>` of a run. It contains:
 
-- `openwrt-25.12.6-lantiq-<subtarget>-<profile>-squashfs-sysupgrade.bin`: an OpenWrt 25.12.6 image with LuCI and the driver. Flash it with `sysupgrade`, or in LuCI under System, Backup / Flash Firmware.
+- `openwrt-25.12.7-lantiq-<subtarget>-<profile>-squashfs-sysupgrade.bin`: an OpenWrt 25.12.7 image with LuCI and the driver. Flash it with `sysupgrade`, or in LuCI under System, Backup / Flash Firmware.
 - `kmod-ltq-wave300-*.apk`: the driver modules `mtlk.ko` and `mtlkroot.ko`. OpenWrt loads them at boot, `mtlk.ko` with the module parameter `ap=1`.
 - `ltq-wave300-firmware-*.apk`: the firmware files and the ProgModel files. The driver loads the firmware into the chip at startup, and the ProgModel files whenever a network starts. The package installs both in `/lib/firmware`.
 
@@ -83,7 +83,7 @@ The 2 packages together take about 650 KB, which probably would not fit in the f
 
 ## Building
 
-`build.sh` needs Docker. It runs the OpenWrt 25.12.6 SDK and ImageBuilder in an x86-64 container:
+`build.sh` needs Docker. It runs the OpenWrt SDK and ImageBuilder in an x86-64 container:
 
 ```sh
 ./build.sh xrx200_legacy    # or: ./build.sh xrx200
