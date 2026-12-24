@@ -5,8 +5,11 @@
 set -e
 BIN=/repo/bin/$SUBTARGET
 
-make package/wave300/compile V=s CONFIG_PACKAGE_kmod-ltq-wave300=m \
-  CONFIG_PACKAGE_ltq-wave300-firmware=m
+[ -f /repo/src/.config ] ||
+  make -C /repo/src .build_conf .config_d MINICONFIG=support/openwrt.config
+
+make -j"$(nproc)" package/wave300/compile V=s \
+  CONFIG_PACKAGE_kmod-ltq-wave300=m CONFIG_PACKAGE_ltq-wave300-firmware=m
 
 mkdir -p "$BIN"
 rm -f "$BIN"/*ltq-wave300*.[ai]pk

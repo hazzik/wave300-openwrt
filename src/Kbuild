@@ -1,0 +1,107 @@
+top := $(realpath $(src)/..)
+
+include $(top)/.config
+
+obj-m := mtlkroot.o mtlk.o
+
+shared-y := wireless/driver/linux/log_osdep.o \
+	wireless/driver/linux/osal_defs.o \
+	wireless/driver/shared/mtlk_snprintf.o \
+	wireless/shared/mtlkstartup.o
+shared-$(CONFIG_ENABLE_OBJPOOL) += wireless/shared/mem_leak.o \
+	wireless/shared/mtlk_objpool.o
+
+root-y := $(shared-y) \
+	tools/mtlkroot/log_drv.o \
+	$(addprefix tools/mtlkroot/linux/, \
+		logdrv_osdep.o mtlk_assert.o mtlkcdev.o mtlkirbd_root.o \
+		mtlkroot.o nlmsgs.o) \
+	tools/shared/mtlkirbhash.o
+
+rflib-y := $(addprefix wireless/driver/rflib/shared/, \
+	cbsmgr.o cis_manager.o coex20_40.o coexfrgen.o coexlve.o \
+	eeprom_gpio.o eeprom_irbd.o mtlk_aocs.o mtlk_channels.o mtlk_dfs.o \
+	mtlk_eeprom.o mtlk_gpl_helper.o mtlk_scan.o mtlk_tpcv4.o rdlim.o \
+	scexempt.o)
+rflib-$(CONFIG_RF_MANAGEMENT_MTLK) += wireless/driver/rflib/shared/mtlk_rfmgmt.o
+
+driver-y := $(shared-y) \
+	$(addprefix wireless/driver/linux/, \
+		compat.o core.o core_ab.o core_pdb.o l2nat.o mcast.o \
+		mib_osdep.o mtlk_cfg80211.o mtlk_df_fw.o mtlk_df_linux.o \
+		mtlk_df_proc_impl.o mtlk_df_user.o mtlk_df_user_tbl.o \
+		mtlk_dfg_linux.o mtlk_fast_mem.o mtlk_mmb_drv.o mtlk_pcoc.o \
+		mtlk_serializer_osdep.o mtlk_sq_osdep.o mtlk_vap_manager.o \
+		progmodel.o utils.o wpa.o) \
+	$(addprefix wireless/driver/shared/, \
+		addba.o aocshistory.o bitrate.o cache.o core_common.o \
+		core_dut.o frame.o fw_recovery.o hw_mmb.o iperf_debug.o \
+		mtlk_ab_manager.o mtlk_analyzer.o mtlk_bist.o \
+		mtlk_clipboard.o mtlk_coc.o mtlk_param_db.o \
+		mtlk_param_db_def.o mtlk_ps.o mtlk_serializer.o mtlk_sq.o \
+		mtlk_wssd.o mtlkaux.o mtlkflctrl.o mtlkmib.o \
+		mtlknbufstats.o mtlkqos.o rod.o scan.o stadb.o ta.o txmm.o \
+		wds.o) \
+	$(addprefix wireless/shared/, \
+		mtlk_algorithms.o mtlk_wss.o mtlkerr.o mtlkhash_ieee_addr.o \
+		pattern.o)
+driver-$(CONFIG_BUS_PCI_PCIE) += wireless/driver/shared/mtlk_pcie_ccr.o
+driver-$(CONFIG_IRB_DEBUG) += wireless/driver/shared/mtlk_irb_pinger.o \
+	wireless/driver/linux/mtlk_dbg_osdep.o
+driver-$(CONFIG_CPU_STAT) += wireless/driver/shared/cpu_stat.o \
+	wireless/driver/linux/mtlk_dbg_osdep.o
+
+log-db := tools/rtlogger/shared/logmacro_database.o
+
+mtlkroot-y := $(addprefix root/,$(root-y) $(log-db))
+mtlk-y := $(addprefix driver/,$(driver-y) $(log-db) drv_info.o) \
+	$(addprefix rflib/,$(rflib-y) $(log-db))
+
+dirs := wireless/driver/linux wireless/driver/shared wireless/shared \
+	wireless/shared_mbss_mac tools/rtlogger/shared tools/shared \
+	tools/mtidl tools/mtlkroot/shared tools/mtlkroot/linux \
+	wireless/driver/rflib/shared
+
+version := $(shell perl $(top)/support/mtlk_ver.pl -g < $(top)/mtlk_version)
+revision := $(shell $(top)/support/revision_info.sh $(top) base)
+
+ccflags-y := -Wno-error -Wno-multichar \
+	-DMTLK_SOURCE_VERSION="\"$(version).$(revision)\"" \
+	-include $(top)/support/config.h -include $(obj)/.config.h
+
+# mtlkfront.sh numbers the log messages in the sources before each compile
+override CC := $(top)/support/mtlkfront.sh $(CC)
+export abs_top_srcdir := $(top)
+export abs_tools_srcdir := $(top)/tools
+export abs_top_builddir := $(obj)
+
+$(addprefix $(obj)/,$(mtlkroot-y) $(mtlk-y)): $(obj)/.config.h
+
+# $(1): folder of the objects, $(2): log origin id, $(3): first include folders
+define compile
+$(obj)/$(1)/%.o: export abs_builddir := $(obj)/$(1)
+$(obj)/$(1)/%.o: export logger_origin_name := $(1)
+$(obj)/$(1)/%.o: export logger_origin_id := $(2)
+$(obj)/$(1)/%.o: private ccflags-y += -DLOG_LOCAL_OID=$(2) -I$(obj)/$(1) \
+	$(addprefix -I$(top)/,$(3) $(dirs))
+
+$(obj)/$(1)/%.c: $(top)/%.c
+	@mkdir -p $$(@D) && ln -sf $$< $$@
+
+$(obj)/$(1)/$(log-db): $(addprefix $(obj)/$(1)/,$($(1)-y))
+endef
+
+$(eval $(call compile,driver,0))
+$(eval $(call compile,rflib,2))
+$(eval $(call compile,root,7,tools/mtlkroot/linux tools/mtlkroot))
+
+filechk_config = awk -f $(top)/support/make_cfg_header.awk < $<
+
+$(obj)/.config.h: $(top)/.config FORCE
+	$(call filechk,config)
+
+filechk_drv_info = echo 'const char *mtlk_drv_info[] = {'; \
+	sed -n 's/"/\\"/g; s/^CONFIG_.*/  "&",/p' $<; echo '  0 };'
+
+$(obj)/driver/drv_info.c: $(top)/.config FORCE
+	$(call filechk,drv_info)

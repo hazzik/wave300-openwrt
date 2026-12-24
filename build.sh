@@ -38,6 +38,9 @@ docker build --platform linux/amd64 -t "$IMAGE" \
   --build-context sums="$SUMS" \
   --build-context package=package --build-context dl=dl \
   docker
+BUILDS=build/$VERSION-$SUBTARGET
+mkdir -p "$BUILDS"
+cp src/Kbuild "$BUILDS/"
 docker run --rm --platform linux/amd64 -v "$PWD:/repo" -v "$PWD/dl:/sdk/dl" \
-  -v "$PWD/package:/sdk/package/wave300" \
+  -v "$PWD/$BUILDS:/repo/src/builds" -v "$PWD/package:/sdk/package/wave300" \
   -e PROFILES="$PROFILES" -e PACKAGES="luci kmod-ltq-wave300" "$IMAGE"

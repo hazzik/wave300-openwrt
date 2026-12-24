@@ -5,6 +5,8 @@ PKG_NAME:=wave300
 PKG_VERSION:=$(shell perl $(WAVE300_ROOT)/src/support/mtlk_ver.pl -g < $(WAVE300_ROOT)/src/mtlk_version)
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0-only
+PKG_BUILD_PARALLEL:=1
+PKG_EXTMOD_SUBDIRS:=builds
 
 PKG_BUILD_DEPENDS:=wave300-rflib
 USE_SOURCE_DIR?=$(WAVE300_ROOT)/src
@@ -17,8 +19,8 @@ define KernelPackage/ltq-wave300
   DEPENDS:=@TARGET_lantiq @PCI_SUPPORT +ltq-wave300-firmware
   EXTRA_DEPENDS:=kmod-cfg80211 (=$(LINUX_VERSION).$(subst -,-r,$(shell cat $(PKG_INFO_DIR)/kmod-cfg80211.version)))
   FILES:= \
-	$(PKG_BUILD_DIR)/builds/openwrt/tools/mtlkroot/mtlkroot.ko \
-	$(PKG_BUILD_DIR)/builds/openwrt/wireless/driver/mtlk.ko
+	$(PKG_BUILD_DIR)/builds/mtlkroot.ko \
+	$(PKG_BUILD_DIR)/builds/mtlk.ko
   AUTOLOAD:=$(call AutoProbe,mtlkroot mtlk)
   MODPARAMS.mtlk:=ap=1
 endef
@@ -48,7 +50,7 @@ endef
 BACKPORTS_INC:=$(PKG_BUILD_DIR)/builds/backports
 
 define Build/Prepare/backports
-	rsync -rc --mkpath --delete --exclude=/mac80211/wpa.h \
+	rsync -rc --delete --exclude=/mac80211/wpa.h \
 		$(STAGING_DIR)/usr/include/mac80211 \
 		$(STAGING_DIR)/usr/include/mac80211-backport \
 		$(BACKPORTS_INC)/
@@ -92,13 +94,8 @@ define Build/Configure
 endef
 
 define Build/Compile
-	cd $(PKG_BUILD_DIR) && \
-	export TARGET_CROSS="$(TARGET_CROSS)" LINUX_KARCH="$(LINUX_KARCH)" \
-		KERNEL_DIR="$(LINUX_DIR)" APP_TOOLCHAIN_DIR="$(TOOLCHAIN_DIR)" \
-		KERNEL_MAKE_EXT_PARAMS='NOSTDINC_FLAGS="$(NOSTDINC_FLAGS)"' \
-		KBUILD_EXTRA_SYMBOLS="$(PKG_SYMVERS_DIR)/mac80211.symvers" && \
-	{ [ -f .config ] || $(MAKE) defconfig MINICONFIG=support/openwrt.config; } && \
-	$(MAKE)
+	+$(KERNEL_MAKE) $(PKG_JOBS) M=$(PKG_BUILD_DIR)/builds \
+		NOSTDINC_FLAGS="$(NOSTDINC_FLAGS)" modules
 endef
 
 $(eval $(call KernelPackage,ltq-wave300))

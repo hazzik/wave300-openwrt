@@ -209,7 +209,7 @@ if logger_preprocessing_enabled && \
       mkdir -p `dirname $TIMESTAMP_FILE` && touch $TIMESTAMP_FILE
     fi
   done
-  ) 9>$abs_builddir/.logprep.lock || exit $?
+  ) 9>$abs_top_builddir/.logprep.lock || exit $?
 
 fi;
 
