@@ -1,0 +1,14 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["custom.regex"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^build\\.sh$/"],
+      "matchStrings": ["\\nVERSION=(?<currentValue>\\d+\\.\\d+\\.\\d+)\\n"],
+      "depNameTemplate": "openwrt/openwrt",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    }
+  ]
+}
