@@ -1,7 +1,7 @@
 #!/bin/sh
 
 #Basic Script configuration
-mtlkfront_do_output_processing=y
+mtlkfront_do_output_processing=n
 print_when_checking=n
 print_when_preprocessing=y
 trace_commands=n
@@ -176,7 +176,7 @@ if logger_preprocessing_enabled && \
         sed 's/\\\\//'                               | \
         grep -v 'logmacros\\.[hc]'                   | \
         xargs -r readlink -f                         | \
-        grep $TOP_SRCDIR`
+        grep $TOP_SRCDIR | grep -v "^$TOP_SRCDIR/builds/"`
 
   # DEPS already contains name of file being compiled, so we just need 
   # to run logprep for each file in list
@@ -185,7 +185,7 @@ if logger_preprocessing_enabled && \
   (
   flock 9
   for file in $DEPS; do
-    TIMESTAMP_FILE=$abs_builddir/`echo $file | sed -e"s|$TOP_SRCDIR|./.logprep_ts/|g"`.logprep_ts
+    TIMESTAMP_FILE=$abs_builddir/.logprep_ts${file#"$TOP_SRCDIR"}.logprep_ts
     if test ! -e $TIMESTAMP_FILE -o $file -nt $TIMESTAMP_FILE; then
       (test x$print_when_checking = xy) && ( (test -e $TIMESTAMP_FILE && echo "  CK [M]  $file") || echo "  CK       $file" )
       check_mtlk_inc $file || exit $?

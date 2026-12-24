@@ -669,14 +669,14 @@ foreach $GID (@GIDNamesList)
 if($#GIDListNew != $#GIDListOrig)
 {
   $i=1;
-  open my $fh, '>', $GIDListFile or die "error opening $GIDListFile for writing: $!";
+  open my $fh, '>', "$GIDListFile.new" or die "error opening $GIDListFile for writing: $!";
 
   foreach $GID (@GIDListNew)
   {
     print $fh "\#define $GID\t".$i++."\n";
   }
 
-  close $fh;
+  close $fh; rename("$GIDListFile.new", $GIDListFile) or die "error renaming $GIDListFile.new: $!";
 }
 
 #Build group name to ID conversion hash
@@ -702,13 +702,13 @@ foreach  $MessageRef (@MessageList)
 close $fhSCD;
 
 #Flush headers database
-open $fh, '>', $MacroHeaderFile or die "error opening $MacroHeaderFile for writing: $!";
+open $fh, '>', "$MacroHeaderFile.new" or die "error opening $MacroHeaderFile for writing: $!";
 print $fh $HeaderData;
-close $fh;
+close $fh; rename("$MacroHeaderFile.new", $MacroHeaderFile) or die "error renaming $MacroHeaderFile.new: $!";
 
 #Flush source database
-open $fh, '>', $MacroSourceFile or die "error opening $MacroSourceFile for writing: $!";
+open $fh, '>', "$MacroSourceFile.new" or die "error opening $MacroSourceFile for writing: $!";
 print $fh $SourceData;
-close $fh;
+close $fh; rename("$MacroSourceFile.new", $MacroSourceFile) or die "error renaming $MacroSourceFile.new: $!";
 
 exit 0;
